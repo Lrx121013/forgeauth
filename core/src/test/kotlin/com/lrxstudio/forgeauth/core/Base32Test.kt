@@ -1,6 +1,6 @@
 package com.lrxstudio.forgeauth.core
 
-import org.junit.jupiter.api.Assertions.assertContentEquals
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -19,11 +19,17 @@ class Base32Test {
         assertEquals("MZXW6YQ=", Base32.encode("foob".toByteArray()))
         assertEquals("MZXW6YTB", Base32.encode("fooba".toByteArray()))
         assertEquals("MZXW6YTBOI======", Base32.encode("foobar".toByteArray()))
-        for ((s, b) in listOf(
-            "" to ByteArray(0), "f" to "f", "fo" to "fo", "foo" to "foo",
-            "foob" to "foob", "fooba" to "fooba", "foobar" to "foobar",
-        ).map { it.first to it.second.toByteArray() }) {
-            assertContentEquals(b, Base32.decode(s), "decode($s)")
+        val decodes = listOf(
+            "" to ByteArray(0),
+            "MY======" to "f".toByteArray(),
+            "MZXQ====" to "fo".toByteArray(),
+            "MZXW6===" to "foo".toByteArray(),
+            "MZXW6YQ=" to "foob".toByteArray(),
+            "MZXW6YTB" to "fooba".toByteArray(),
+            "MZXW6YTBOI======" to "foobar".toByteArray(),
+        )
+        for ((s, b) in decodes) {
+            assertArrayEquals(b, Base32.decode(s), "decode($s)")
         }
     }
 
@@ -39,10 +45,10 @@ class Base32Test {
     fun `lenient parsing`() {
         val canonical = "JBSWY3DPEHPK3PXP"
         val want = Base32.decode(canonical)
-        assertContentEquals(want, Base32.decode("jbswy3dpe hpk3pxp"), "空格+小写")
-        assertContentEquals(want, Base32.decode("JBSW-Y3DP-EPH-K3PX-P"), "连字符")
-        assertContentEquals(want, Base32.decode("jbswy3dp\tehpk3pxp"), "制表")
-        assertContentEquals(want, Base32.decode("JBSWY3DPEHPK3PXP========"), "多余 padding")
+        assertArrayEquals(want, Base32.decode("jbswy3dpe hpk3pxp"), "空格+小写")
+        assertArrayEquals(want, Base32.decode("JBSW-Y3DP-EPH-K3PX-P"), "连字符")
+        assertArrayEquals(want, Base32.decode("jbswy3dp\tehpk3pxp"), "制表")
+        assertArrayEquals(want, Base32.decode("JBSWY3DPEHPK3PXP========"), "多余 padding")
     }
 
     @Test
@@ -59,7 +65,7 @@ class Base32Test {
         for (n in intArrayOf(1, 2, 3, 4, 5)) {
             val data = ByteArray(n) { (it * 37 + 11).toByte() }
             val enc = Base32.encode(data, padded = false)
-            assertContentEquals(data, Base32.decode(enc))
+            assertArrayEquals(data, Base32.decode(enc))
         }
         assertThrows(IllegalArgumentException::class.java) { Base32.decode("A") }   // 1 字符残组
         assertThrows(IllegalArgumentException::class.java) { Base32.decode("ABC") } // 3 字符残组
@@ -72,7 +78,7 @@ class Base32Test {
         repeat(200) {
             val data = ByteArray(rnd.nextInt(34))
             rnd.nextBytes(data)
-            assertContentEquals(data, Base32.decode(Base32.encode(data)))
+            assertArrayEquals(data, Base32.decode(Base32.encode(data)))
         }
         assertTrue(Base32.isValid("KRSXG5A="))
         assertFalse(Base32.isValid("KRSXG5=A9")) // '9' 不在字母表

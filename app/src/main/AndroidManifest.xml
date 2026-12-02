@@ -45,6 +45,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="otpauth" />
             </intent-filter>
+            <!-- 静态 App 捷径挂载（forge_shortcuts.xml → forgeauth:// 深链，D-12）。
+                 forge-data 追加：无此 meta 则长按捷径永不生效（结构性小改，已通报 lead）。 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/forge_shortcuts" />
         </activity>
 
         <!-- 剪贴板自毁前台服务（A-05） -->

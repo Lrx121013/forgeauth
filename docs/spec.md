@@ -153,6 +153,15 @@
 （单任务 ≤1/3 天）
 
 ## 9 变更记录
+- C-04（2026-12-03，lead 验收 forge-data 偏离时放行）：SettingsStore
+  增 `biometricEnabled`、`wizardDone` 两键（D-11/D-19 的必然项）；
+  manifest 补 `android.app.shortcuts` meta-data 指向
+  forge_shortcuts.xml（无此项长按捷径不生效，属遗漏修复）；
+  strings 增剪贴板守护/Widget 5 条 zh 占位（en 由 ui 补齐）。
+- C-05（2026-12-03，**待用户复核**）：Widget 倒计时环 → 线性进度条。
+  原因：Glance 对 Canvas/arc 绘制支持受限；影响面：仅主屏 Widget
+  小卡视觉（App 内列表的 20px 环不变，仍按原型）。交付验收时向
+  用户确认，不静默。
 - C-03（2026-12-03，lead 裁决留痕，forge-data 发现冲突触发）：
   **密钥信封方案**——DEK 软件密钥加密 vault.json；两份包裹副本
   W-ks（Android Keystore，硬件绑定，日常路径）与 W-mn（可选：

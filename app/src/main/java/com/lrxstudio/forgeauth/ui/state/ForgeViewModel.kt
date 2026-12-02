@@ -26,7 +26,8 @@ import kotlinx.coroutines.launch
 
 /** 一次性 UI 事件（toast 等） */
 sealed interface UiEvent {
-    data class Toast(val resKey: String, val arg: String? = null) : UiEvent
+    /** 已本地化的直出文案（页面侧构造，避免 VM 持 Context 资源 id） */
+    data class Message(val text: String) : UiEvent
     data object Copied : UiEvent
 }
 
@@ -277,6 +278,20 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
             val gid = "g_" + System.currentTimeMillis().toString(36)
             d.copy(groups = d.groups + VaultGroup(gid, name, d.groups.size))
         }
+    }
+
+    /**
+     * 批量导出选中项为标准 URI 文本（D-09）。
+     * backup 未装配（data 层未落盘）时回事件提示；SAF 文件写入由页面 launcher 完成。
+     * TODO(S-08 对接) AppBridge.backup ← VaultDI.backupBridge()
+     */
+    fun exportSelected(ids: Set<String>, write: (ByteArray) -> Unit) = viewModelScope.launch {
+        val b = AppBridge.backup
+        if (b == null) {
+            _events.tryEmit(UiEvent.Message("__data_pending__"))
+            return@launch
+        }
+        write(b.exportOtpauthUris(ids.toList()).toByteArray())
     }
 
     fun togglePinned(id: String) = mutate { d ->

@@ -34,11 +34,22 @@ object ShortcutHandler {
 
     enum class Command { SCAN, SEARCH, LOCK, NO_OP, UNKNOWN }
 
-    /** 从 Intent 解析指令；无法识别返回 [Command.NO_OP]（非本 scheme 的普通启动）。 */
+    /**
+     * 从 Intent 解析指令；无法识别返回 [Command.NO_OP]（非本 scheme 的普通启动）。
+     * 兼容两条入口：
+     *  1) EXTRA_ACTION("shortcut_action")——MainActivity 现有路由用的字符串 extra；
+     *  2) forgeauth://<host>——静态捷径 / 磁贴深链（host ∈ scan|search|lock）。
+     */
     fun parse(intent: Intent?): Command {
-        val data: Uri = intent?.data ?: return Command.NO_OP
+        if (intent == null) return Command.NO_OP
+        // 1) extra 优先（UI 已在用 shortcut_action）
+        intent.getStringExtra(EXTRA_ACTION)?.lowercase()?.let { a ->
+            a.toCommand()?.let { return it }
+        }
+        // 2) 深链 data URI
+        val data: Uri = intent.data ?: return Command.NO_OP
         if (data.scheme !in SCHEMES) return Command.NO_OP
-        // 支持 forgeauth://scan 与 forgeauth://host? 两种：以 host 或 lastPathSegment 判定
+        // 支持 forgeauth://scan 与带 query 的 forgeauth://add?...（add 非本类职责 → UNKNOWN 之外仍 NO_OP 交 UI）
         val key = (data.host ?: data.lastPathSegment ?: "").lowercase()
         return when (key) {
             "scan" -> Command.SCAN
@@ -49,10 +60,20 @@ object ShortcutHandler {
         }
     }
 
+    private fun String.toCommand(): Command? = when (this) {
+        "scan" -> Command.SCAN
+        "search" -> Command.SEARCH
+        "lock" -> Command.LOCK
+        else -> null
+    }
+
     /** 便捷：给 UI 直接构造可 startActivity 的锁定深链（磁贴也用）。 */
     fun lockIntent(context: android.content.Context, targetClass: Class<*>): Intent =
         Intent(Intent.ACTION_VIEW, Uri.parse("forgeauth://lock"), context, targetClass)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     private val SCHEMES = setOf("forgeauth")
+
+    /** 与 MainActivity 现有路由一致的 extra 键。 */
+    const val EXTRA_ACTION = "shortcut_action"
 }

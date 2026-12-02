@@ -46,8 +46,19 @@ class ClipboardGuardService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val seconds = (intent?.getIntExtra(EXTRA_SECONDS, 0) ?: 0).coerceAtLeast(0)
-        startForegroundCompat()
+        // 兼容两种入口：UI 侧 AppBridge 传 "clear_after_sec"；schedule() 传 "extra_seconds"。
+        val seconds = (
+            intent?.getIntExtra(EXTRA_SECONDS_UI, -1)?.takeIf { it >= 0 }
+                ?: intent?.getIntExtra(EXTRA_SECONDS, 0)
+                ?: 0
+            ).coerceAtLeast(0)
+        // 从后台被 startService 拉起时 startForeground 可能抛 ForegroundServiceStartNotAllowedException；
+        // 复制发生在前台 UI，通常合法。异常兜底：直接自停，避免崩溃（剪贴板保持不动）。
+        val fgOk = runCatching { startForegroundCompat() }.isSuccess
+        if (!fgOk) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (seconds <= 0) {          // OFF：立即停（正常情况下 UI 不会启动到这里）
             stopSelfSafely()
             return START_NOT_STICKY
@@ -124,6 +135,7 @@ class ClipboardGuardService : Service() {
         private const val CHANNEL_ID = "forge_clipboard_guard"
         private const val NOTIF_ID = 1001
         private const val EXTRA_SECONDS = "extra_seconds"
+        private const val EXTRA_SECONDS_UI = "clear_after_sec" // 与 AppBridge.IntegrationHooks 对齐
 
         /** 复制后调用：N 秒后清空剪贴板；N<=0 视为关闭（不启动或立即停）。 */
         fun schedule(context: Context, seconds: Int) {

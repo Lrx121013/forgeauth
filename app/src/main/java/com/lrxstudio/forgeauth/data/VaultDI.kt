@@ -1,80 +1,88 @@
 package com.lrxstudio.forgeauth.data
 
 import android.content.Context
+import com.lrxstudio.forgeauth.core.BackupBridge
 import com.lrxstudio.forgeauth.core.KeyProvider
+import com.lrxstudio.forgeauth.core.LockPolicy
+import com.lrxstudio.forgeauth.core.SyncProvider
+import com.lrxstudio.forgeauth.core.VaultData
+import com.lrxstudio.forgeauth.core.VaultRepository
 import com.lrxstudio.forgeauth.integration.GlobalLock
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.first
 
 /**
- * 极简依赖图（S-08 数据层组合根）。无第三方 DI、无 Android 框架散落依赖：
+ * 极简依赖图（S-08 数据层组合根）。无第三方 DI、无散落的框架依赖：
  * 所有协作类都通过**构造参数**注入，[Graph] 只是把单例接起来；UI 成员从这里取。
  *
- * ── UI 对接契约 ────────────────────────────────────────────────────────
- *  1) 在 [ForgeApplication].onCreate()（或任何最早的生命周期）**先调一次**：
- *        VaultDI.init(this)                 // this: Application/Context，内部转 application
- *     之后任意处可用（UI/Service/Widget/Tile 同一批单例）：
- *        val repo      = VaultDI.repo        // : VaultFileStore (core.VaultRepository)
- *        val settings  = VaultDI.settings    // : SettingsStore
- *        val lock      = VaultDI.lock        // : PinLock (core.LockPolicy)
- *        val gateway   = VaultDI.gateway     // : SafBackupGateway (core.BackupBridge)
- *        val keyProvider = VaultDI.keyProvider // : AndroidKeystoreProvider (core.KeyProvider)
- *     未 init 直接访问 getter → 抛 IllegalStateException（明确报错，别静默）。
+ * ── UI 对接契约（最终 API，R-11 请以此为准）───────────────────────────
+ *  1) 在 ForgeApplication.onCreate() **先调一次**：
+ *        val g = VaultDI.init(this)          // 幂等；内部已 GlobalLock.warm(context)
+ *     之后任意处（UI/Service/Widget/Tile）用属性（同一批单例）：
+ *        VaultDI.repo            : VaultFileStore      (core.VaultRepository 实现)
+ *        VaultDI.settings        : SettingsStore       (见「Settings 桥接」报告项)
+ *        VaultDI.lock            : PinLock             (core.LockPolicy 实现)
+ *        VaultDI.gateway         : SafBackupGateway    (core.BackupBridge 实现)
+ *        VaultDI.keyProvider     : core.KeyProvider 实现（AndroidKeystoreProvider）
+ *     core 接口视角别名（AppBridge.BridgeProvider 装配推荐用这组）：
+ *        VaultDI.vaultRepository : VaultRepository
+ *        VaultDI.lockPolicy      : LockPolicy
+ *        VaultDI.backupBridge    : BackupBridge
+ *        VaultDI.sync            : SyncProvider（O-01 noop）
+ *  2) 未 init 直接访问属性 → IllegalStateException（明确报错，不静默）。
+ *     需要「先拿 context 再取」的写法：VaultDI.init(context).repo 等（init 幂等）。
+ *  3) Graph 字段（init 返回值上也可达）：keystore→keyProvider 同物。
  *
- *  2) 单例语义：init 幂等（重复调用只重建一次，后续复用同一 Graph），
- *     保证 vault/keystore 句柄、DataStore 实例全局唯一（多处 new DataStore 会崩）。
- *
- *  3) VaultDI.init 内部已顺带：
- *        GlobalLock.warm(context)           // 载入磁盘锁标记
- *     冷启动后 UI 读 [GlobalLock.isLocked] 即为最新值。
- *
- *  4) 若 UI 需要在 Application 之前拿依赖（不太可能），用带 context 的重载：
- *        VaultDI.repo(context)  —— 未 init 时会惰性构建 Graph。
- *
- *  ⚠ 依赖 core：本类引用的 keyProvider/repo 需 `com.lrxstudio.forgeauth.core.{Crypto,Mnemonic,KeyProvider}`
- *    在 core/Contracts.kt 就位（forge-core 实现）；对不上时由 lead 裁决统一。
+ *  ⚠ 依赖 core：本文件引用 core/Contracts.kt 的 KeyProvider 与（forge-core 落地的）
+ *    Crypto/Mnemonic 间接经 VaultFileStore/PinLock；对不上时报 lead 裁决（R-11）。
  * ──────────────────────────────────────────────────────────────────────
  */
 object VaultDI {
 
     private val ref = AtomicReference<Graph?>(null)
 
-    /** 组合根构建；只建一次（CAS 幂等）。 */
+    /** 组合根构建；CAS 幂等，重复调用返回同一 Graph。 */
     fun init(context: Context): Graph {
         ref.get()?.let { return it }
-        val app = context.applicationContext
-        val fresh = Graph(app)
-        if (ref.compareAndSet(null, fresh)) {
-            GlobalLock.warm(app)
-            return fresh
+        val fresh = Graph(context.applicationContext)
+        val existing = ref.getAndSet(fresh)
+        return (existing ?: fresh).also {
+            if (existing == null) GlobalLock.warm(context.applicationContext)
         }
-        return ref.get() ?: fresh
     }
 
-    private val graph: Graph
+    private val current: Graph
         get() = ref.get() ?: error("VaultDI 未初始化：在 Application.onCreate 调 VaultDI.init(this)")
 
-    /** 带 context 的惰性获取（若已 init 则复用单例，否则现建）。 */
-    fun graph(context: Context): Graph = ref.get() ?: init(context)
+    // ── 具体类型（data 内部/Widget/Service 用）────────────────────────
+    val repo: VaultFileStore get() = current.repo
+    val settings: SettingsStore get() = current.settings
+    val lock: PinLock get() = current.lock
+    val gateway: SafBackupGateway get() = current.gateway
+    val keyProvider: KeyProvider get() = current.keyProvider
 
-    val repo: VaultFileStore get() = graph.repo
-    val settings: SettingsStore get() = graph.settings
-    val lock: PinLock get() = graph.lock
-    val gateway: SafBackupGateway get() = graph.gateway
-    val keyProvider: KeyProvider get() = graph.keyProvider
+    // ── core 接口别名（AppBridge 装配用）──────────────────────────────
+    val vaultRepository: VaultRepository get() = current.repo
+    val lockPolicy: LockPolicy get() = current.lock
+    val backupBridge: BackupBridge get() = current.gateway
+    val sync: SyncProvider get() = NoopSyncProvider
 
-    fun repo(context: Context): VaultFileStore = graph(context).repo
-    fun settings(context: Context): SettingsStore = graph(context).settings
-    fun lock(context: Context): PinLock = graph(context).lock
-    fun gateway(context: Context): SafBackupGateway = graph(context).gateway
-
-    /** 强制重建（换 Keystore / 深度重置等极端场景用；一般别调）。 */
+    /** 深度重置/换 Keystore 等极端场景；一般别调（调用方负责先清 UI 状态）。 */
     fun reset() { ref.set(null) }
+}
+
+/** O-01：v1 零网络。同步占位空实现（push no-op 成功；pull 永远失败）。 */
+object NoopSyncProvider : SyncProvider {
+    override val id: String = "noop"
+    override suspend fun push(snapshot: VaultData): Result<Unit> = Result.success(Unit)
+    override suspend fun pull(): Result<VaultData> =
+        Result.failure(UnsupportedOperationException("v1 无云端同步（O-01 → v1.1）"))
 }
 
 /**
  * 单例装配图。构造顺序即依赖方向：Keystore → Vault → Settings → Lock → Gateway。
- * 不在此处触发任何 IO/解密（[VaultFileStore] 懒加载），所以 [VaultDI.init] 很快、不会 ANR。
+ * 不在此触发任何 IO/解密（[VaultFileStore] 懒加载、PinLock 仅读小体量 DataStore），
+ * 故 [VaultDI.init] 在 Application.onCreate 里安全、不 ANR。
  */
 class Graph internal constructor(appContext: Context) {
 

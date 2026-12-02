@@ -9,7 +9,6 @@ import com.lrxstudio.forgeauth.core.VaultRepository
 import java.io.File
 import java.io.IOException
 import java.util.Base64
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,7 +50,6 @@ class VaultFileStore(
     private val keyFile: File get() = File(dir, KEY_NAME)
 
     private val mutex = Mutex()
-    private val loaded = AtomicBoolean(false)
 
     @Volatile private var dekCache: ByteArray? = null
     private val _snapshot = MutableStateFlow(VaultData())
@@ -63,7 +61,6 @@ class VaultFileStore(
 
     override suspend fun load(): VaultData = mutex.withLock {
         if (!vaultFile.exists()) {
-            loaded.set(true)
             return VaultData().also { _snapshot.value = it }   // 首次运行：空库，不落盘
         }
         val dek = obtainDekLocked()                            // 可能抛 VaultKeyLostException
@@ -78,7 +75,6 @@ class VaultFileStore(
         } catch (e: Exception) {
             throw VaultCorruptException("vault.json 解密/解析失败", e)
         }
-        loaded.set(true)
         _snapshot.value = data
         data
     }
@@ -111,7 +107,6 @@ class VaultFileStore(
         writeEnvelope(envelope.copy(wKs = wKs))
         dekCache?.fill(0)
         dekCache = dek.copyOf()                              // 缓存新 DEK（用后由 releaseKey 擦）
-        loaded.set(true)
         true
     }
 
@@ -147,7 +142,6 @@ class VaultFileStore(
         runCatching { vaultFile.delete() }
         runCatching { keyFile.delete() }
         dekCache?.fill(0); dekCache = null
-        loaded.set(false)
         _snapshot.value = VaultData()
         Unit
     }
@@ -169,9 +163,10 @@ class VaultFileStore(
         dekCache?.let { return it }
         val env = readEnvelope()
         if (env == null) {
-            // 无信封：只有当 vault.json 也不存在时才允许新建（首存）。
-            // 若 vault.json 存在却丢了信封 → 无法解密 → 视为密钥丢失。
-            check(!vaultFile.exists()) { "vault.json 存在但信封缺失" }
+            // 无信封：仅当 vault.json 也不存在时才允许首存新建。
+            // vault.json 存在却丢了信封 → 密文永久不可解 → 按损坏上报 UI（不可助记词恢复，信封没了）。
+            if (vaultFile.exists())
+                throw VaultCorruptException("信封 vault.key 缺失，vault.json 不可解，需从备份恢复")
             val dek = Crypto.random(32)
             val wKs = keyProvider.wrap(dek).encodeBase64()
             writeEnvelope(Envelope(v = 1, wKs = wKs, wMn = null))

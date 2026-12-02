@@ -5,10 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import com.lrxstudio.forgeauth.core.Backup
 import com.lrxstudio.forgeauth.core.BackupBridge
+import com.lrxstudio.forgeauth.core.OtpAccount
 import com.lrxstudio.forgeauth.core.VaultData
 import com.lrxstudio.forgeauth.core.VaultGroup
 import java.io.IOException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -102,20 +102,21 @@ class SafBackupGateway(
 
     private suspend fun currentVault(): VaultData = repo.load()
 
-    /** 本地优先合并：保留本地条目与 sortOrder，只追加新条目/新分组。 */
+    /** 本地优先合并：保留本地条目与 sortOrder，只追加新条目/新分组（单遍循环，incoming 内部也去重）。 */
     private fun mergeLocalFirst(local: VaultData, incoming: VaultData): VaultData {
-        val localLabelKeys = local.accounts.mapTo(mutableSetOf()) { labelKey(it.label) }
-        val localIds = local.accounts.mapTo(mutableSetOf()) { it.id }
-
+        val seenLabels = local.accounts.mapTo(mutableSetOf()) { labelKey(it.label) }
+        val seenIds = local.accounts.mapTo(mutableSetOf()) { it.id }
         var nextOrder = (local.accounts.maxOfOrNull { it.sortOrder } ?: 0) + 1
-        val additions = incoming.accounts.filter { acc ->
-            acc.id !in localIds && labelKey(acc.label) !in localLabelKeys
-        }.map { acc ->
-            acc.copy(sortOrder = nextOrder++)
-                .also { localLabelKeys += labelKey(acc.label); localIds += acc.id }
+
+        val additions = ArrayList<OtpAccount>()   // 需要 import core.OtpAccount
+        for (acc in incoming.accounts) {
+            val lk = labelKey(acc.label)
+            if (acc.id in seenIds || lk in seenLabels) continue   // 重复 → 保留本地
+            additions += acc.copy(sortOrder = nextOrder++)
+            seenIds += acc.id; seenLabels += lk
         }
 
-        // 分组按 name 合并
+        // 分组按 name（忽略大小写）合并
         val localGroupNames = local.groups.mapTo(mutableSetOf()) { it.name.lowercase().trim() }
         val newGroups = incoming.groups.filter { it.name.lowercase().trim() !in localGroupNames }
             .map { VaultGroup(id = it.id, name = it.name, order = it.order) }

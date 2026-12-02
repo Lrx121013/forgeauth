@@ -42,6 +42,8 @@
 | F-02 | C-02 回扣 | 存储实现为加密 JSON 单文件，与 spec §3 A-01 修订一致 | | | |
 | F-03 | C-03 回扣 | 密钥信封：vault.json 由 DEK 加密；W-ks 走 Keystore、W-mn 走 BIP39(标准英文词表+SHA256 校验位)→PBKDF2 KEK；关闭助记词后 W-mn 删除且 Keystore 丢失不可恢复并设警告文案 | | | |
 | F-04 | C-03 回扣 | widgetMode 设置项 PLAIN(默认)/MASKED；Widget 点击刷新 + 解锁后主动更新 | | | |
+| F-05 | C-04 回扣 | biometricEnabled/wizardDone 键存在；shortcuts meta-data 已声明；5 条新 strings 双语齐全 | | | |
+| F-06 | C-05 回扣 | Widget 线性进度条替代圆环已获用户复核（✅/降级需记录原话） | | | |
 
 ## 未通过项处理区（S-09 填）
 - ❌ …：修复回 S-08 / 用户同意降级（原话 + C-xx）

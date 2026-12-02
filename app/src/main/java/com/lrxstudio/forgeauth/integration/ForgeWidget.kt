@@ -27,6 +27,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lrxstudio.forgeauth.MainActivity
@@ -66,7 +67,8 @@ import kotlinx.coroutines.launch
 class ForgeWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val graph = runCatching { VaultDI.graph(context) }.getOrNull()
+        // init 幂等：Widget 早于 Application.onCreate 渲染的极端场景也能自举（之后单例复用）
+        val graph = runCatching { VaultDI.init(context) }.getOrNull()
 
         val account: OtpAccount? = graph?.let { g ->
             runCatching {
@@ -185,12 +187,12 @@ class ForgeWidget : GlanceAppWidget() {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
         // Lumen 深色卡配色（spec §7）；主题无关性：Widget 固定深色，与三主题切换解耦
-        private val CARD_BG = 0xFF161D26.toInt()
-        private val COLOR_CODE = 0xFFE8EDF4.toInt()
-        private val COLOR_SUB = 0xFF9AA4B2.toInt()
-        private val COLOR_HINT = 0xFF6C7686.toInt()
-        private val COLOR_TRACK = 0xFF22303F.toInt()
-        private val COLOR_MINT = 0xFF34E0C8.toInt()
+        private val CARD_BG = Color(0xFF161D26)
+        private val COLOR_CODE = Color(0xFFE8EDF4)
+        private val COLOR_SUB = Color(0xFF9AA4B2)
+        private val COLOR_HINT = Color(0xFF6C7686)
+        private val COLOR_TRACK = Color(0xFF22303F)
+        private val COLOR_MINT = Color(0xFF34E0C8)
 
         /** 主动刷新所有 Widget 实例（解锁 / 数据变更后调用）。非挂起，内部起协程。 */
         fun updateAll(context: Context) {

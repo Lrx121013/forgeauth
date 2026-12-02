@@ -76,6 +76,8 @@ class SettingsStore(context: Context) {
         val LANG_OVERRIDE = stringPreferencesKey("langOverride")       // ""=跟随系统; "zh"/"en"
         val FLAG_SECURE_ENABLED = booleanPreferencesKey("flagSecure")  // 防截屏全局开关（默认开）
         val WIDGET_MODE = stringPreferencesKey("widgetMode")           // PLAIN(默认)|MASKED, 见 WidgetMode
+        val BIOMETRIC_ENABLED = booleanPreferencesKey("biometricEnabled") // D-11 生物解锁（默认关）
+        val WIZARD_DONE = booleanPreferencesKey("wizardDone")           // D-19 首启向导完成标记
     }
 
     // ── 原始流（读侧统一容错；写侧异常照抛由调用方处理）─────────────────
@@ -98,6 +100,8 @@ class SettingsStore(context: Context) {
     val langOverride: Flow<String> = safePrefs.map { it[Keys.LANG_OVERRIDE] ?: "" }
     val flagSecureEnabled: Flow<Boolean> = safePrefs.map { it[Keys.FLAG_SECURE_ENABLED] ?: true }
     val widgetMode: Flow<WidgetMode> = safePrefs.map { it[Keys.WIDGET_MODE].toEnum(WidgetMode.PLAIN) }
+    val biometricEnabled: Flow<Boolean> = safePrefs.map { it[Keys.BIOMETRIC_ENABLED] ?: false }
+    val wizardDone: Flow<Boolean> = safePrefs.map { it[Keys.WIZARD_DONE] ?: false }
 
     /** 一次性快照（Widget/Service 等非 Compose 场景同步取值） */
     suspend fun snapshot(): SettingsSnapshot {
@@ -117,6 +121,8 @@ class SettingsStore(context: Context) {
             langOverride = p[Keys.LANG_OVERRIDE] ?: "",
             flagSecureEnabled = p[Keys.FLAG_SECURE_ENABLED] ?: true,
             widgetMode = p[Keys.WIDGET_MODE].toEnum(WidgetMode.PLAIN),
+            biometricEnabled = p[Keys.BIOMETRIC_ENABLED] ?: false,
+            wizardDone = p[Keys.WIZARD_DONE] ?: false,
         )
     }
 
@@ -135,6 +141,11 @@ class SettingsStore(context: Context) {
     suspend fun setLangOverride(v: String) = store.edit { it[Keys.LANG_OVERRIDE] = v }
     suspend fun setFlagSecureEnabled(v: Boolean) = store.edit { it[Keys.FLAG_SECURE_ENABLED] = v }
     suspend fun setWidgetMode(v: WidgetMode) = store.edit { it[Keys.WIDGET_MODE] = v.name }
+    suspend fun setBiometricEnabled(v: Boolean) = store.edit { it[Keys.BIOMETRIC_ENABLED] = v }
+    suspend fun setWizardDone(v: Boolean) = store.edit { it[Keys.WIZARD_DONE] = v }
+
+    /** D-17 助记词轨道便捷位（= pinMode==MNEMONIC）；真源仍是 pinMode，UI 桥接可读此。 */
+    val mnemonicEnabled: Flow<Boolean> = pinMode.map { it == PinMode.MNEMONIC }
 
     private inline fun <reified T : Enum<T>> String?.toEnum(default: T): T =
         this?.let { s -> enumValues<T>().firstOrNull { it.name == s } } ?: default
@@ -155,6 +166,8 @@ class SettingsStore(context: Context) {
         val langOverride: String,
         val flagSecureEnabled: Boolean,
         val widgetMode: WidgetMode,
+        val biometricEnabled: Boolean,
+        val wizardDone: Boolean,
     )
 
     companion object {
