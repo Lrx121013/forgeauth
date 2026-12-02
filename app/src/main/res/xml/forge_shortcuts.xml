@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 长按桌面图标捷径（D-12）：扫码 / 搜索 / 锁定 -->
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_scan">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lrxstudio.forgeauth"
+            android:targetClass="com.lrxstudio.forgeauth.MainActivity"
+            android:data="forgeauth://scan" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lrxstudio.forgeauth"
+            android:targetClass="com.lrxstudio.forgeauth.MainActivity"
+            android:data="forgeauth://search" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="lock"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_lock"
+        android:shortcutShortLabel="@string/shortcut_lock">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lrxstudio.forgeauth"
+            android:targetClass="com.lrxstudio.forgeauth.MainActivity"
+            android:data="forgeauth://lock" />
+    </shortcut>
+</shortcuts>

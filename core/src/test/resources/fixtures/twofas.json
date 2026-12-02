@@ -1,0 +1,23 @@
+{
+ "schemaVersion": 4,
+ "services": [
+  {
+   "name": "GitHub",
+   "secret": "JBSWY3DPEHPK3PXP",
+   "otpType": "TOTP",
+   "algorithm": "SHA1",
+   "digits": 6,
+   "period": 30,
+   "tokenType": "Authenticator"
+  },
+  {
+   "name": "Counter",
+   "secret": "JBSWY3DPEHPK3PXP",
+   "otpType": "HOTP",
+   "algorithm": "SHA1",
+   "digits": 6,
+   "counter": 3,
+   "tokenType": "Authenticator"
+  }
+ ]
+}

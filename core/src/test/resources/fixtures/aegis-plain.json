@@ -1,0 +1,55 @@
+{
+ "version": 1,
+ "header": {
+  "uuid": "c881e4f2-3b6b-4e4e-9a5e-1f2d3c4b5a69",
+  "name": "Export",
+  "device_type": "android"
+ },
+ "db": {
+  "entries": [
+   {
+    "type": "totp",
+    "uuid": "a1",
+    "name": "octocat",
+    "issuer": "GitHub",
+    "notes": "",
+    "icon": {
+     "service": "github",
+     "issuer": "GitHub"
+    },
+    "details": {
+     "algo": "SHA1",
+     "digits": 6,
+     "period": 30,
+     "secret": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA="
+    }
+   },
+   {
+    "type": "hotp",
+    "uuid": "a2",
+    "name": "mom",
+    "issuer": "Bank",
+    "notes": "",
+    "details": {
+     "algo": "SHA1",
+     "digits": 6,
+     "counter": 11,
+     "secret": "MTIzNDU2Nzg5MDEyMzQ1Ng=="
+    }
+   },
+   {
+    "type": "steam",
+    "uuid": "a3",
+    "name": "me",
+    "issuer": "Steam",
+    "notes": "",
+    "details": {
+     "algo": "SHA1",
+     "digits": 5,
+     "period": 30,
+     "secret": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA="
+    }
+   }
+  ]
+ }
+}

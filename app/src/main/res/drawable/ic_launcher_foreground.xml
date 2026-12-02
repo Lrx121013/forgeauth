@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- ForgeAuth 徽标：铁砧上滴落的时砂 —— 薄荷光渐变替代 -->
+    <path android:fillColor="#34E0C8"
+        android:pathData="M54,28 L70,40 L70,64 L54,76 L38,64 L38,40 Z" />
+    <path android:fillColor="#0C1116"
+        android:pathData="M54,36 L64,44 L64,60 L54,68 L44,60 L44,44 Z" />
+    <path android:fillColor="#6C8CFF"
+        android:pathData="M50,46 h8 v4 h-8 z M52,50 h4 v8 h-4 z" />
+</vector>

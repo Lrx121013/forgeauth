@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ui 成员负责扩充；此处仅 lead 占位保证编译闭环 -->
+    <string name="app_name" translatable="false">ForgeAuth</string>
+    <string name="tile_lock_now">立即锁定</string>
+    <string name="shortcut_scan">扫码添加</string>
+    <string name="shortcut_search">搜索账户</string>
+    <string name="shortcut_lock">立即锁定</string>
+
+    <!-- forge-data 追加：剪贴板守护 / Widget 占位（zh 默认，ui 成员后续补 en + 打磨文案） -->
+    <string name="clip_guard_channel">剪贴板守护</string>
+    <string name="clip_guard_notif_title">剪贴板守护中</string>
+    <string name="clip_guard_notif_text">将按时自动清除已复制的验证码</string>
+    <string name="widget_locked_label">已锁定 · 点开查看</string>
+    <string name="widget_no_account">无置顶账户</string>
+</resources>

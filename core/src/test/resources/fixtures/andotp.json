@@ -1,0 +1,29 @@
+[
+ {
+  "issuer": "GitHub",
+  "label": "octocat",
+  "secret": "JBSWY3DPEHPK3PXP",
+  "type": "totp",
+  "algorithm": "SHA1",
+  "digits": 6,
+  "period": 30,
+  "icon": ""
+ },
+ {
+  "issuer": "Bank",
+  "label": "mom",
+  "secret": "JBSWY3DPEHPK3PXP",
+  "type": "hotp",
+  "counter": 42,
+  "algorithm": "SHA256",
+  "digits": 7,
+  "period": 30
+ },
+ {
+  "issuer": "Steam",
+  "label": "me",
+  "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+  "type": "steam",
+  "digits": 5
+ }
+]

@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ForgeAuth · 原型 v1（S-06 门禁产物，非交付物）</title>
+<!--
+  ============================================================================
+  ForgeAuth 可交互原型 v1 · clarion-forge 协议 S-06 门禁产物
+  ----------------------------------------------------------------------------
+  · 唯一依据：docs/spec.md §5（数据与规则）+ §7（UI 锁定状态 / 标注数值清单）
+  · 零外部资源：无 CDN、无网络字体、无图片文件；代码字体用 ui-monospace 系统栈
+  · 本文件不包含任何 Kotlin 业务代码，也不得被当作交付物
+  · 全部占位内容 = 示例数据，无任何真实密钥 / 个人信息
+  · 尺寸令牌集中定义在 :root（下方 CSS 注释逐条落数），
+    与 spec §7「标注数值清单」一一对应，实现阶段必须回扣
+  ============================================================================
+-->
+<style>
+/* ============================================================================
+   0. 设计令牌（§7 标注数值清单 → CSS 变量，全部落数）
+   ============================================================================ */
+:root{
+  /* --- 间距：4px 基数（spec §7「间距 4px 基数，内边距 12/16」）--- */
+  --sp1:4px;    /* 基数 1×  = 4px  */
+  --sp2:8px;    /* 2×       = 8px  */
+  --sp3:12px;   /* 内边距小 = 12px  */
+  --sp4:16px;   /* 内边距大 = 16px  */
+  --sp6:24px;   /* 6×       = 24px  */
+
+  /* --- 尺寸锁定值 --- */
+  --fab:56px;        /* FAB 56×56px            */
+  --touch:44px;      /* 触控目标 ≥44×44px       */
+  --row-h:64px;      /* 主屏行高 64px           */
+  --grp-h:48px;      /* 组头 48px               */
+  --search-h:48px;   /* 搜索栏高 48px            */
+  --code-fs:32px;    /* 码数字体 32px 等宽         */
+  --issuer-fs:14px;  /* issuer 14px             */
+  --r-card:8px;      /* 卡片圆角 8px（语义令牌）    */
+  --r-dlg:16px;      /* 对话框圆角 16px            */
+  --ring:20px;       /* 倒计时环直径 20px          */
+  --ring-sw:2px;     /* 倒计时环线宽 2px           */
+  --bio:44px;        /* 生物按钮 44px             */
+  --wgt-w:160px;     /* Widget 单码卡宽 160px      */
+  --wgt-h:80px;      /* Widget 单码卡高 80px       */
+  --phone-w:375px;   /* 手机框宽 375px             */
+  --phone-h:812px;   /* 手机框高 812px             */
+  --bar-h:56px;      /* App 顶栏 56px（=FAB 同基数）*/
+
+  /* --- 字阶（§7「12/14/16/20/24/32」）--- */
+  --fs12:12px; --fs14:14px; --fs16:16px; --fs20:20px; --fs24:24px; --fs32:32px;
+
+  /* --- 字体：零网络字体 --- */
+  --f-ui:system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  --f-code:ui-monospace,SFMono-Regular,"DejaVu Sans Mono",Menlo,monospace;
+
+  /* --- 动效强度：由「主题设置」屏的动效段控件改写（开=3.2s / 弱=6.4s / 强=1.6s）--- */
+  --breath:3.2s;
+  --dur:200ms;
+  --ease:cubic-bezier(.2,0,0,1);
+}
+/* 动效强度档位（控制 Lumen 呼吸动画速度；弱=慢、强=快） */
+[data-motion="off"]{ --breath:0s; --dur:0ms; }
+[data-motion="on"] { --breath:3.2s; --dur:200ms; }
+[data-motion="low"]{ --breath:6.4s; --dur:260ms; }
+[data-motion="high"]{--breath:1.6s; --dur:150ms; }
+
+/* ============================================================================
+   1. 三主题 × 亮暗双模 色彩令牌（spec §7 主题预览基准，色值锁定）
+   ============================================================================ */
+/* ---- Material3：M3 标准，primary #6750A4 亮 / #D0BCFF 暗，tonal 表面 ---- */
+[data-theme=material][data-mode=light]{
+  --bg:#FEF7FF; --surface:#F3EDF7; --card:#ECE6F0; --card2:#E7E0EC;
+  --primary:#6750A4; --on-primary:#FFFFFF; --primary-c:#EADDFF; --on-c:#21005D;
+  --accent:#6C8CFF; --text:#1D1B20; --text2:#49454F; --text3:#625B71;
+  --outline:#79747E; --err:#B3261E; --glow:none; --sh:0 1px 2px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.08);
+  --r-card-theme:var(--r-card); /* M3 = 语义令牌 8px 原值 */
+}
+[data-theme=material][data-mode=dark]{
+  --bg:#141218; --surface:#1D1B20; --card:#2B2930; --card2:#36343B;
+  --primary:#D0BCFF; --on-primary:#381E72; --primary-c:#4F378B; --on-c:#EADDFF;
+  --accent:#6C8CFF; --text:#E6E0E9; --text2:#CAC4D0; --text3:#938F99;
+  --outline:#938F99; --err:#F2B8B5; --glow:none; --sh:0 1px 3px rgba(0,0,0,.5);
+  --r-card-theme:var(--r-card);
+}
+/* ---- HyperOS / Miuix：keyColor #3482FF，亮底 #FFFFFF / 暗底 #1C1C1E，
+        大圆角 squircle 卡片 + 分组式列表（分组间距大）---- */
+[data-theme=miuix][data-mode=light]{
+  --bg:#F2F2F7; --surface:#FFFFFF; --card:#FFFFFF; --card2:#F5F5F7;
+  --primary:#3482FF; --on-primary:#FFFFFF; --primary-c:#DCE9FF; --on-c:#0B4FBF;
+  --accent:#3482FF; --text:#1A1A1A; --text2:#5C5C60; --text3:#8E8E93;
+  --outline:#D6D6DA; --err:#D70015; --glow:none; --sh:0 2px 10px rgba(0,0,0,.06);
+  /* 主题皮肤层圆角：§7 同时要求「大圆角 squircle 卡片」，故 Miuix 在语义令牌
+     --r-card:8px 之上叠加主题系数 20px（对话框仍锁 16px）。见注释区说明。 */
+  --r-card-theme:20px;
+}
+[data-theme=miuix][data-mode=dark]{
+  --bg:#000000; --surface:#1C1C1E; --card:#1C1C1E; --card2:#2C2C2E;
+  --primary:#3482FF; --on-primary:#FFFFFF; --primary-c:#1E3A6E; --on-c:#CFE2FF;
+  --accent:#5A9BFF; --text:#FFFFFF; --text2:#B8B8BD; --text3:#8E8E93;
+  --outline:#3A3A3C; --err:#FF453A; --glow:none; --sh:0 2px 12px rgba(0,0,0,.5);
+  --r-card-theme:20px;
+}
+/* ---- Lumen（自研旗舰默认）：深炭蓝 #0C1116 底 / 卡片 #161D26，
+        薄荷光 #34E0C8 主强调、靛蓝辉光 #6C8CFF 次强调，辉光 + 呼吸动效 ---- */
+[data-theme=lumen][data-mode=dark]{
+  --bg:#0C1116; --surface:#101720; --card:#161D26; --card2:#1C2530;
+  --primary:#34E0C8; --on-primary:#04231E; --primary-c:#123B39; --on-c:#8FF5E6;
+  --accent:#6C8CFF; --text:#E9F2F6; --text2:#9FB4C0; --text3:#6C8291;
+  --outline:#2A3644; --err:#FF6B7A;
+  --glow:0 0 18px rgba(52,224,200,.22); --sh:0 4px 18px rgba(0,0,0,.45);
+  --r-card-theme:14px;
+}
+/* Lumen 亮模式：雾白底 + 同色系深调强调（§7 主题预览基准末行） */
+[data-theme=lumen][data-mode=light]{
+  --bg:#F4F8FA; --surface:#FFFFFF; --card:#FFFFFF; --card2:#EDF3F6;
+  --primary:#0E9C88; --on-primary:#FFFFFF; --primary-c:#D4F5EE; --on-c:#04564A;
+  --accent:#3F5FD6; --text:#0F1B22; --text2:#405663; --text3:#7A8F9B;
+  --outline:#CBD9E0; --err:#C62828;
+  --glow:0 0 16px rgba(14,156,136,.16); --sh:0 3px 14px rgba(15,27,34,.08);
+  --r-card-theme:14px;
+}
+
+/* ============================================================================
+   2. 原型外层页面（工具条 + 手机框 + 注释区）——非 App UI
+   ============================================================================ */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0A0C10;color:#DDE3EA;font:14px/1.5 var(--f-ui);padding-bottom:48px}
+.pbar{position:sticky;top:0;z-index:50;background:#12161C;border-bottom:1px solid #232A34;
+  padding:var(--sp2) var(--sp3);display:flex;flex-wrap:wrap;gap:var(--sp2) var(--sp4);align-items:center}
+.pbar h1{font-size:var(--fs14);margin:0 4px 0 0;font-weight:700;letter-spacing:.3px;color:#8FF5E6}
+.pbar h1 span{color:#6C8291;font-weight:400}
+.grp{display:flex;align-items:center;gap:var(--sp1)}
+.grp>b{font-size:var(--fs12);color:#7A8F9B;font-weight:500;margin-right:2px}
+button.seg,button.tgl{font:var(--fs12)/1 var(--f-ui);color:#C6D2DC;background:#1B222B;border:1px solid #2C3542;
+  border-radius:14px;padding:0 var(--sp3);height:30px;cursor:pointer;min-width:44px} /* 原型工具条自身控件，非 App 触控规格 */
+button.seg[aria-pressed=true]{background:#34E0C8;color:#04231E;border-color:#34E0C8;font-weight:700}
+.stage{display:flex;flex-wrap:wrap;gap:var(--sp6);justify-content:center;align-items:flex-start;padding:var(--sp6) var(--sp3)}
+/* 手机框：375×812 */
+/* 手机框：内容区严格 375×812（全局 border-box，故用 box-shadow 画 10px 边框，
+   避免占用内容宽度；spec §7 与需求「375×812 手机框」以内容区为准） */
+.phone{width:var(--phone-w);height:var(--phone-h);flex:0 0 auto;position:relative;overflow:hidden;
+  border-radius:38px;background:var(--bg);color:var(--text);
+  font-family:var(--f-ui);transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+  box-shadow:0 0 0 10px #1F262F,0 18px 50px rgba(0,0,0,.6)}
+.phone[data-theme=lumen]{box-shadow:0 0 0 10px #161D26,0 18px 50px rgba(52,224,200,.10)}
+.phone[data-theme=miuix]{border-radius:46px}
+
+/* ============================================================================
+   3. 标注层：红色 px 标签（「标注」开关控制）
+   ============================================================================ */
+.dim{position:absolute;top:0;left:50%;transform:translate(-50%,-52%);z-index:40;display:none;
+  font:700 9px/1.3 var(--f-code);background:#FF2A2A;color:#fff;padding:1px 3px;border-radius:2px;
+  pointer-events:none;white-space:nowrap}
+.anno .dim{display:block}
+.anno .phone{outline:1px dashed rgba(255,42,42,.35);outline-offset:-1px}
+.dim-l{left:0;transform:translate(-2px,-52%)}
+.dim-r{left:auto;right:0;transform:translate(2px,-52%)}
+/* 被标注元素需要定位父级 */
+.pos{position:relative}
+
+/* ============================================================================
+   4. 手机内公共结构
+   ============================================================================ */
+.sbar{height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--sp4);
+  font:var(--fs12)/1 var(--f-code);color:var(--text3);flex:0 0 auto}
+.scr{position:absolute;inset:24px 0 0;display:none;flex-direction:column;overflow:hidden;background:var(--bg)}
+.scr.on{display:flex}
+.appbar{height:var(--bar-h);flex:0 0 auto;display:flex;align-items:center;gap:var(--sp1);padding:0 var(--sp3)}
+.appbar h2{margin:0;font-size:var(--fs20);font-weight:700;letter-spacing:-.2px;flex:1 1 auto}
+.appbar h2 small{font-size:var(--fs12);font-weight:400;color:var(--text3);margin-left:var(--sp2)}
+.iconbtn{width:var(--touch);height:var(--touch);flex:0 0 auto;border:0;background:transparent;color:var(--text2);
+  font-size:18px;border-radius:50%;display:grid;place-items:center;cursor:pointer;position:relative;transition:background var(--dur)}
+.iconbtn:active{background:var(--card2)}
+.scroll{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--sp3) var(--sp6)}
+/* 搜索栏 48px */
+.search{height:var(--search-h);flex:0 0 auto;margin:0 var(--sp3) var(--sp2);display:flex;align-items:center;
+  gap:var(--sp2);padding:0 var(--sp3);background:var(--card);border-radius:calc(var(--r-card-theme) - 2px);
+  color:var(--text3);font-size:var(--fs14);position:relative;border:1px solid transparent}
+.search input{flex:1;border:0;background:transparent;color:var(--text);font:var(--fs14)/1 var(--f-ui);outline:none}
+/* 组头 48px */
+.grphead{height:var(--grp-h);display:flex;align-items:center;gap:var(--sp1);font-size:var(--fs14);
+  font-weight:700;color:var(--text2);letter-spacing:.4px;position:relative}
+.grphead .cnt{font:var(--fs12)/1 var(--f-code);color:var(--accent);font-weight:400}
+.grphead .caret{cursor:pointer;width:var(--touch);height:var(--touch);display:grid;place-items:center;color:var(--text3)}
+/* 账目行 64px */
+.row{height:var(--row-h);display:flex;align-items:center;gap:var(--sp2);padding:0 var(--sp1);
+  border-radius:var(--r-card-theme);position:relative;cursor:pointer;user-select:none;
+  transition:background var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.row:active{background:var(--card2)}
+/* Lumen：按压水波/光晕反馈 */
+[data-theme=lumen] .row:active{box-shadow:inset 0 0 0 1px var(--primary),0 0 22px rgba(52,224,200,.28);transform:scale(.994)}
+[data-theme=miuix] .row:active{transform:scale(.985)}
+.avatar{width:40px;height:40px;flex:0 0 auto;border-radius:var(--r-card-theme);display:grid;place-items:center;
+  font-size:19px;background:var(--card2);color:var(--text);position:relative}
+[data-theme=miuix] .avatar{border-radius:14px}
+[data-theme=lumen] .avatar{border:1px solid var(--outline)}
+.rmain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.lbl{font-size:var(--fs16);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:19px}
+.iss{font-size:var(--issuer-fs);color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:16px}
+.tag{display:inline-block;font-size:10px;line-height:14px;padding:0 4px;border-radius:3px;background:var(--primary-c);
+  color:var(--on-c);margin-left:var(--sp1);vertical-align:1px;font-family:var(--f-code)}
+.rcode{font-family:var(--f-code);font-size:var(--code-fs);font-weight:700;letter-spacing:1px;color:var(--text);
+  line-height:38px;min-width:88px;text-align:right;position:relative;transition:color var(--dur)}
+.rcode.rev{color:var(--primary)}
+/* 账目码区渐变辉光（Lumen 专属） */
+[data-theme=lumen] .rcode.rev{text-shadow:0 0 14px rgba(52,224,200,.55);
+  background:linear-gradient(90deg,transparent,rgba(52,224,200,.10));border-radius:var(--sp1)}
+[data-theme=lumen] .rcode.rev::after{content:"";position:absolute;inset:-4px -8px;border-radius:8px;
+  background:radial-gradient(60% 120% at 80% 50%,rgba(108,140,255,.20),transparent 70%);pointer-events:none}
+/* 倒计时环 20px / 线宽 2px */
+.ring{width:var(--ring);height:var(--ring);flex:0 0 auto;position:relative}
+.ring svg{width:var(--ring);height:var(--ring);transform:rotate(-90deg)}
+.ring .trk{fill:none;stroke:var(--outline);stroke-width:var(--ring-sw)}
+.ring .arc{fill:none;stroke:var(--primary);stroke-width:var(--ring-sw);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring.warn .arc{stroke:var(--err)}
+/* Lumen 呼吸动画（CSS animation 持续） */
+[data-theme=lumen] .ring{animation:breathe var(--breath) ease-in-out infinite}
+[data-theme=lumen] .ring .arc{filter:drop-shadow(0 0 4px var(--primary))}
+@keyframes breathe{0%,100%{filter:drop-shadow(0 0 0 rgba(52,224,200,0))}50%{filter:drop-shadow(0 0 8px rgba(52,224,200,.8))}}
+.secs{font:var(--fs12)/1 var(--f-code);color:var(--text3);width:22px;text-align:right;flex:0 0 auto}
+.chk{width:var(--touch);height:var(--touch);flex:0 0 auto;display:none;place-items:center;cursor:pointer}
+.selmode .chk{display:grid}
+.chk i{width:18px;height:18px;border:2px solid var(--outline);border-radius:4px;display:block}
+.row.sel .chk i{background:var(--primary);border-color:var(--primary)}
+/* FAB 56×56 */
+.fab{position:absolute;right:var(--sp4);bottom:var(--sp6);width:var(--fab);height:var(--fab);
+  border:0;border-radius:var(--r-card-theme);background:var(--primary);color:var(--on-primary);
+  font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:20;
+  box-shadow:var(--sh);transition:transform var(--dur) var(--ease)}
+[data-theme=material] .fab{border-radius:16px}
+[data-theme=miuix] .fab{border-radius:28px}
+[data-theme=lumen] .fab{box-shadow:var(--glow),var(--sh)}
+.fab:active{transform:scale(.94)}
+/* FAB 次级菜单 */
+.fabmenu{position:absolute;right:var(--sp4);bottom:96px;z-index:21;display:none;flex-direction:column;gap:var(--sp2)}
+.fabmenu.on{display:flex}
+.fabmenu button{height:var(--touch);min-width:132px;padding:0 var(--sp3);border:1px solid var(--outline);
+  background:var(--card);color:var(--text);border-radius:var(--r-card-theme);font:var(--fs14)/1 var(--f-ui);
+  cursor:pointer;text-align:left;box-shadow:var(--sh)}
+/* 多选条 */
+.selbar{position:absolute;left:0;right:0;top:24px;z-index:22;background:var(--card);border-bottom:1px solid var(--outline);
+  display:none;align-items:center;gap:var(--sp1);padding:var(--sp2) var(--sp3);border-radius:0}
+.selbar.on{display:flex}
+.selbar b{font-size:var(--fs14);flex:1 1 auto;font-weight:700;color:var(--accent)}
+.selbar button{min-width:var(--touch);height:var(--touch);border:0;background:transparent;color:var(--primary);
+  font:600 var(--fs12)/1.2 var(--f-ui);cursor:pointer;border-radius:var(--r-card-theme)}
+/* 底部弹层（对话框圆角 16px） */
+.sheet{position:absolute;inset:0;z-index:30;display:none;align-items:flex-end;background:rgba(0,0,0,.45)}
+.sheet.on{display:flex}
+.sheetin{width:100%;background:var(--surface);border-radius:var(--r-dlg) var(--r-dlg) 0 0;
+  padding:var(--sp4) var(--sp4) var(--sp6);max-height:70%;overflow:auto}
+.sheetin h3{margin:0 0 var(--sp2);font-size:var(--fs20)}
+.sheetin p{margin:var(--sp1) 0;font-size:var(--fs14);color:var(--text2)}
+.btn{height:var(--touch);min-width:88px;padding:0 var(--sp4);border:0;border-radius:var(--r-card-theme);
+  background:var(--primary);color:var(--on-primary);font:600 var(--fs14)/1 var(--f-ui);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--primary);border:1px solid var(--outline)}
+.btn.danger{background:var(--err);color:#fff}
+/* 空状态 / loading / 错误态 */
+.empty{padding:var(--sp6) var(--sp4);text-align:center;color:var(--text2);display:none}
+.empty .ill{width:96px;height:96px;margin:0 auto var(--sp4);border-radius:var(--r-card-theme);
+  background:linear-gradient(135deg,var(--primary-c),var(--card2));display:grid;place-items:center;font-size:36px}
+.empty h3{margin:0 0 var(--sp1);font-size:var(--fs16);color:var(--text)}
+.empty p{margin:0 0 var(--sp4);font-size:var(--fs12);color:var(--text3)}
+.skel{display:none;flex-direction:column;gap:var(--sp2);padding:var(--sp1) 0}
+.skel i{height:var(--row-h);border-radius:var(--r-card-theme);background:var(--card);position:relative;overflow:hidden}
+.skel i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--card2),transparent);
+  animation:shim 1.2s linear infinite}
+@keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+[data-motion=off] .skel i::after{animation:none}
+.state-empty .empty{display:block} .state-empty .list,.state-empty .search{display:none}
+.state-loading .skel{display:flex} .state-loading .list,.state-loading .search{display:none}
+/* 示例数据徽标 */
+.demo{font:10px/1 var(--f-code);color:var(--text3);border:1px dashed var(--outline);border-radius:3px;padding:1px 3px}
+
+/* ============================================================================
+   5. 锁屏
+   ============================================================================ */
+.lock{align-items:center;padding-top:var(--sp6);gap:var(--sp3)}
+.lock h2{margin:0;font-size:var(--fs24);letter-spacing:1px}
+.lock .sub{font-size:var(--fs12);color:var(--text3);margin-top:calc(-1 * var(--sp2))}
+.dots{display:flex;gap:var(--sp3);height:24px;align-items:center}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--outline);display:block}
+.dots i.f{background:var(--primary);border-color:var(--primary)}
+[data-theme=lumen] .dots i.f{box-shadow:0 0 10px var(--primary)}
+.pad{display:grid;grid-template-columns:repeat(3,var(--key));gap:var(--sp3);--key:72px;width:calc(var(--key)*3 + var(--sp3)*2)}
+.pad button{height:var(--key);border:0;border-radius:var(--r-card-theme);background:var(--card);color:var(--text);
+  font:var(--fs24)/1 var(--f-code);cursor:pointer;transition:transform var(--dur),background var(--dur)}
+[data-theme=miuix] .pad button{border-radius:26px}
+.pad button:active{background:var(--primary-c);transform:scale(.95)}
+.pad button.f{font-size:var(--fs14);color:var(--text2)}
+/* 生物按钮 44px */
+.bio{width:var(--bio);height:var(--bio);border-radius:50%;border:1px solid var(--outline);background:var(--card);
+  color:var(--primary);font-size:20px;cursor:pointer;display:grid;place-items:center;position:relative}
+[data-theme=lumen] .bio{animation:breathe var(--breath) ease-in-out infinite}
+.hint{font-size:var(--fs12);color:var(--text3);min-height:18px;text-align:center;padding:0 var(--sp4)}
+.hint.err{color:var(--err)}
+.shake{animation:shake .34s var(--ease)}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
+ 30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+
+/* ============================================================================
+   6. 添加账户
+   ============================================================================ */
+/* 扫码取景框：四角括号 + 扫描线动画 */
+.view{height:180px;margin:var(--sp2) var(--sp3);border-radius:var(--r-card-theme);background:#0B0F14;
+  position:relative;overflow:hidden;display:grid;place-items:center;flex:0 0 auto}
+.vframe{width:180px;height:180px;position:relative}
+.vframe i{position:absolute;width:24px;height:24px;border:3px solid var(--primary);border-radius:2px}
+.vframe i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
+.vframe i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.vframe i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
+.vframe i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.scanline{position:absolute;left:6%;right:6%;height:2px;background:linear-gradient(90deg,transparent,var(--primary),transparent);
+  box-shadow:0 0 12px var(--primary);animation:scan 2.4s ease-in-out infinite}
+@keyframes scan{0%,100%{top:8%}50%{top:88%}}
+[data-motion=off] .scanline{animation:none;top:48%}
+.vtip{position:absolute;bottom:var(--sp2);width:100%;text-align:center;color:#9FB4C0;font-size:var(--fs12)}
+.form{padding:0 var(--sp3);display:flex;flex-direction:column;gap:var(--sp3)}
+.field{display:flex;flex-direction:column;gap:var(--sp1);position:relative}
+.field label{font-size:var(--fs12);color:var(--text2);font-weight:600}
+.field input,.field select{height:var(--touch);border:1px solid var(--outline);background:var(--card);color:var(--text);
+  border-radius:var(--r-card-theme);padding:0 var(--sp3);font:var(--fs16)/1 var(--f-ui);outline:none;width:100%}
+.field input:focus{border-color:var(--primary)}
+.field.bad input{border-color:var(--err);color:var(--err)}
+.badmsg{font-size:var(--fs12);color:var(--err);min-height:16px;display:none} /* 错误态：行内红字 */
+.field.bad .badmsg{display:block}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp2)}
+.adv{border:1px solid var(--outline);border-radius:var(--r-card-theme);padding:var(--sp3);display:none;flex-direction:column;gap:var(--sp3)}
+.adv.on{display:flex}
+.swatches{display:flex;gap:var(--sp2)}
+.sw{width:var(--touch);height:var(--touch);border-radius:var(--r-card-theme);border:2px solid transparent;cursor:pointer;position:relative}
+.sw[aria-pressed=true]{border-color:var(--text);outline:2px solid var(--primary);outline-offset:1px}
+.stepper{display:flex;align-items:center;gap:var(--sp2)}
+.stepper button{width:var(--touch);height:var(--touch);border:1px solid var(--outline);background:var(--card);
+  color:var(--text);border-radius:var(--r-card-theme);font-size:var(--fs20);cursor:pointer}
+.stepper span{font:var(--fs16)/1 var(--f-code);min-width:44px;text-align:center}
+.errbanner{display:none;margin:0 var(--sp3);padding:var(--sp2) var(--sp3);border-radius:var(--r-card-theme);
+  background:rgba(255,42,42,.12);border:1px solid var(--err);color:var(--err);font-size:var(--fs12)}
+.errbanner.on{display:block}
+
+/* ============================================================================
+   7. 主题设置（分组式列表：Miuix 分组间距大）
+   ============================================================================ */
+.sect{display:flex;flex-direction:column;gap:var(--sp1);margin-bottom:var(--sp6);position:relative}
+.sect>.st{font-size:var(--fs12);font-weight:700;color:var(--text3);letter-spacing:.6px;padding:0 var(--sp1) var(--sp1)}
+.card{background:var(--card);border-radius:var(--r-card-theme);overflow:hidden;box-shadow:var(--sh)}
+[data-theme=miuix] .card{border-radius:var(--r-card-theme)}
+.mrow{min-height:var(--row-h);display:flex;align-items:center;gap:var(--sp3);padding:var(--sp2) var(--sp3);
+  border-bottom:1px solid var(--outline);font-size:var(--fs16);position:relative}
+.mrow:last-child{border-bottom:0}
+.mrow .rt{flex:1 1 auto;min-width:0}
+.mrow .rs{font-size:var(--fs12);color:var(--text3)}
+/* 三张主题卡片（各带迷你预览） */
+.thcards{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp2)}
+.thcard{border:2px solid transparent;background:var(--card);border-radius:var(--r-card-theme);padding:var(--sp2);
+  cursor:pointer;display:flex;flex-direction:column;gap:var(--sp1);position:relative}
+.thcard[aria-pressed=true]{border-color:var(--primary);box-shadow:var(--glow)}
+.thcard b{font-size:var(--fs12);font-weight:600}
+.thcard small{font-size:10px;color:var(--text3);line-height:1.25}
+.pv{height:64px;border-radius:calc(var(--r-card-theme) - 2px);padding:5px;display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden}
+.pv .l{height:8px;border-radius:3px;width:70%}
+.pv .c{height:16px;border-radius:3px;width:86%;font:700 10px/16px var(--f-code);text-align:right;padding:0 3px}
+.pv-material{background:#FEF7FF}.pv-material .l{background:#E7E0EC}.pv-material .c{background:#EADDFF;color:#21005D}
+.pv-miuix{background:#F2F2F7}.pv-miuix .l{background:#E6E6EA}.pv-miuix .c{background:#DCE9FF;color:#0B4FBF;border-radius:9px}
+.pv-miuix .pv-in{background:#FFFFFF;border-radius:14px;padding:4px;flex:1;display:flex;flex-direction:column;gap:3px}
+.pv-lumen{background:#0C1116}.pv-lumen .l{background:#1C2530}.pv-lumen .c{background:#161D26;color:#34E0C8;box-shadow:0 0 8px rgba(52,224,200,.5)}
+/* 段控件 */
+.seg3{display:flex;background:var(--card2);border-radius:var(--r-card-theme);padding:2px;gap:2px}
+.seg3 button{flex:1;height:36px;border:0;background:transparent;color:var(--text2);border-radius:calc(var(--r-card-theme) - 2px);
+  font:var(--fs12)/1 var(--f-ui);cursor:pointer;min-width:44px}
+.seg3 button[aria-pressed=true]{background:var(--primary);color:var(--on-primary);font-weight:700}
+/* 集成件预览：Widget 160×80 / QS 磁贴 */
+.intg{display:flex;gap:var(--sp3);align-items:flex-start;flex-wrap:wrap}
+.widget{width:var(--wgt-w);height:var(--wgt-h);border-radius:var(--r-card-theme);background:var(--card);
+  box-shadow:var(--sh);padding:var(--sp2);display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.widget .wt{font-size:10px;color:var(--text3);display:flex;justify-content:space-between;align-items:center}
+.widget .wc{font:700 var(--fs24)/1 var(--f-code);color:var(--primary)}
+.widget .wr{height:3px;border-radius:2px;background:var(--outline);position:relative}
+.widget .wr b{position:absolute;inset:0;background:var(--primary);border-radius:2px;transform-origin:left}
+.tile{width:72px;height:72px;border-radius:var(--r-card-theme);background:var(--card2);border:1px solid var(--outline);
+  padding:var(--sp1);font-size:10px;color:var(--text);display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.tile .ti{font-size:16px}
+.tile .lock{font-weight:700;color:var(--primary)}
+
+/* ============================================================================
+   8. 注释区（原型说明，非 App UI）
+   ============================================================================ */
+.notes{flex:1 1 320px;max-width:520px;min-width:280px;background:#12161C;border:1px solid #232A34;
+  border-radius:10px;padding:var(--sp4);font-size:var(--fs12);line-height:1.65;color:#B7C4CE}
+.notes h3{margin:0 0 var(--sp2);font-size:var(--fs16);color:#8FF5E6}
+.notes h4{margin:var(--sp4) 0 var(--sp1);font-size:var(--fs14);color:#DDE3EA}
+.notes table{border-collapse:collapse;width:100%;font-size:var(--fs12)}
+.notes th,.notes td{border:1px solid #232A34;padding:3px 6px;text-align:left;vertical-align:top}
+.notes th{background:#1B222B;color:#E9F2F6}
+.notes code{font-family:var(--f-code);color:#FFCF8B;background:#1B222B;padding:1px 4px;border-radius:3px}
+.notes ul{margin:var(--sp1) 0;padding-left:18px}
+.notes .warn{color:#FFB0B8}
+.hidden{display:none !important}
+@media (max-width:820px){ .stage{flex-direction:column;align-items:center} .notes{max-width:var(--phone-w)} }
+</style>
+</head>
+<body>
+<!-- ==========================================================================
+     原型工具条（clarion-forge S-06 原型外壳，不属于 App UI）
+     ========================================================================== -->
+<div class="pbar">
+  <h1>ForgeAuth 原型 v1 <span>· 375×812 · S-06 门禁</span></h1>
+  <div class="grp"><b>屏</b>
+    <button class="seg" data-scr="home" aria-pressed="true">主屏</button>
+    <button class="seg" data-scr="lock">锁屏</button>
+    <button class="seg" data-scr="add">添加账户</button>
+    <button class="seg" data-scr="theme">主题设置</button>
+    <button class="seg" data-scr="decoy">伪装库</button>
+  </div>
+  <div class="grp"><b>主题</b>
+    <button class="seg" data-th="material">Material</button>
+    <button class="seg" data-th="miuix">HyperOS</button>
+    <button class="seg" data-th="lumen" aria-pressed="true">Lumen</button>
+  </div>
+  <div class="grp"><b>模式</b>
+    <button class="seg" data-mode="light">亮</button>
+    <button class="seg" data-mode="dark" aria-pressed="true">暗</button>
+    <button class="seg" data-mode="auto">跟随</button>
+  </div>
+  <div class="grp"><b>主屏状态</b>
+    <button class="seg" data-state="default" aria-pressed="true">默认</button>
+    <button class="seg" data-state="empty">空状态</button>
+    <button class="seg" data-state="loading">loading</button>
+  </div>
+  <div class="grp">
+    <button class="tgl" id="annoBtn" aria-pressed="false">标注 OFF</button>
+  </div>
+</div>
+
+<div class="stage">
+<!-- ==========================================================================
+     手机框 375×812：框内 = App UI；「伪装库」屏与主屏同构且无任何露馅提示，
+     这是 spec §5 规定的正确行为（两库间无视觉差异），故框内不写「伪装」字样。
+     ========================================================================== -->
+<div class="phone pos" id="phone" data-theme="lumen" data-mode="dark" data-motion="on">
+  <div class="dim dim-l" style="top:0;left:0;transform:none" data-dim="375×812"></div>
+  <div class="sbar"><span>9:41</span><span>ForgeAuth · 示例数据</span><span>100%</span></div>
+
+  <!-- ---------------------------- 屏 1：主屏 ---------------------------- -->
+  <section class="scr on" id="scr-home">
+    <div class="appbar pos">
+      <h2>ForgeAuth<small>账户 5</small></h2>
+      <button class="iconbtn" id="btnRecycle" title="回收站">🗑</button>
+      <button class="iconbtn" data-goto="theme" title="设置">⚙</button>
+      <div class="dim" style="left:8px;transform:translate(0,-52%)" data-dim="顶栏 56px / 内边距 12px"></div>
+    </div>
+    <div class="search pos">
+      <span aria-hidden="true">🔍</span>
+      <input id="q" type="search" placeholder="搜索标签 / 发行方" autocomplete="off">
+      <div class="dim" style="left:8px;transform:translate(0,-52%)" data-dim="搜索栏 48px"></div>
+    </div>
+    <div class="scroll" id="scrollHome">
+      <div class="skel pos" id="homeSkel">
+        <i></i><i></i><i></i><i></i>
+        <div class="dim" style="left:8px" data-dim="骨架行 64px"></div>
+      </div>
+      <div class="empty pos">
+        <div class="ill">🔐</div>
+        <h3>还没有账户</h3>
+        <p>扫码或手动添加第一个账户（spec §5 空状态：插画位 + 文案 + FAB）</p>
+        <button class="btn" data-goto="add">添加第一个账户</button>
+        <div class="dim" style="left:50%" data-dim="插画位 96×96"></div>
+      </div>
+      <div class="list" id="listHome"></div>
+    </div>
+    <!-- 多选条（长按行进入） -->
+    <div class="selbar" id="selbar">
+      <button class="iconbtn" id="selExit">✕</button>
+      <b id="selCount">已选 0 项</b>
+      <button data-act="lock">加锁</button>
+      <button data-act="move">移组</button>
+      <button data-act="export">导出</button>
+      <button data-act="del">删除</button>
+      <div class="dim" style="left:8px;top:auto;bottom:0;transform:translate(0,52%)" data-dim="按钮 ≥44px"></div>
+    </div>
+    <div class="fabmenu" id="fabmenu">
+      <button data-goto="add" data-tab="manual">✍️ 手动输入</button>
+      <button data-goto="add" data-tab="import">📥 导入备份</button>
+      <div class="dim" style="left:-4px;top:12px;transform:none" data-dim="项高 ≥44px"></div>
+    </div>
+    <button class="fab pos" id="fab" title="添加">＋
+      <div class="dim" style="top:-2px;left:50%" data-dim="FAB 56×56"></div>
+    </button>
+    <!-- 回收站弹层 -->
+    <div class="sheet" id="recycle">
+      <div class="sheetin pos">
+        <div class="dim" style="left:12px;top:6px;transform:none" data-dim="对话框圆角 16px"></div>
+        <h3>回收站</h3>
+        <p>3 条软删除账目（<span class="demo">示例数据</span>）· deletedAt 非空 → 30 天后自动清空</p>
+        <div class="card" style="margin-top:8px">
+          <div class="mrow"><div class="rt">老邮箱<b class="rs"> · 剩 27 天</b></div><button class="btn ghost">恢复</button></div>
+          <div class="mrow"><div class="rt">测试站<b class="rs"> · 剩 12 天</b></div><button class="btn ghost">恢复</button></div>
+          <div class="mrow"><div class="rt">旧论坛<b class="rs"> · 剩 3 天</b></div><button class="btn ghost">恢复</button></div>
+        </div>
+        <p style="margin-top:16px"><button class="btn ghost" id="recClose">关闭</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------- 屏 2：锁屏 ---------------------------- -->
+  <section class="scr lock" id="scr-lock">
+    <div class="pos" style="margin-top:var(--sp6)">
+      <h2 style="text-align:center">输入 PIN</h2>
+      <p class="sub" style="text-align:center">应用锁 · PBKDF2-HMAC-SHA256 派生（spec A-02）</p>
+    </div>
+    <div class="dots pos" id="dots"><i></i><i></i><i></i><i></i>
+      <div class="dim" style="left:50%" data-dim="点 12px/间距 12px"></div></div>
+    <div class="pad pos" id="pad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button class="f" data-k="reset">重置</button><button data-k="0">0</button>
+      <button class="f" data-k="del">⌫</button>
+      <div class="dim" style="left:0;transform:translate(0,-52%)" data-dim="键 72px ≥44 触控"></div>
+    </div>
+    <button class="bio pos" id="bio">☝
+      <div class="dim" style="left:50%" data-dim="生物按钮 44px"></div>
+    </button>
+    <p style="font-size:var(--fs12);color:var(--text2);margin:0">使用指纹</p>
+    <p class="hint" id="lockHint">失败 5 次后冷却 30s（冷却指数递增 · 10 次后仅提供重置）</p>
+  </section>
+
+  <!-- ---------------------------- 屏 3：添加账户 ---------------------------- -->
+  <section class="scr" id="scr-add">
+    <div class="appbar pos">
+      <button class="iconbtn" data-goto="home">←</button>
+      <h2>添加账户</h2>
+      <div class="seg3" style="width:150px">
+        <button id="tabScan" aria-pressed="true">扫码</button>
+        <button id="tabManual" aria-pressed="false">手动</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <!-- 扫码取景框示意（四角括号 + 扫描线） -->
+      <div class="view pos" id="viewScan">
+        <div class="vframe"><i></i><i></i><i></i><i></i><div class="scanline"></div></div>
+        <div class="vtip">对准二维码 · zxing-android-embedded（spec A-03，不依赖 GMS）</div>
+        <div class="dim" style="left:50%;top:14px" data-dim="取景框 180×180"></div>
+      </div>
+      <div class="errbanner pos" id="errBanner">
+        解码失败：URI 不是 <code>otpauth://</code> 格式（错误态样例，不写入数据）
+        <div class="dim" style="left:8px" data-dim="错误条圆角 8px"></div>
+      </div>
+      <div class="form hidden" id="formManual">
+        <div class="field pos">
+          <label>标签 label（必填）</label>
+          <input id="fLabel" value="示例账户">
+          <div class="dim" style="left:8px" data-dim="输入高 44px"></div>
+        </div>
+        <div class="field">
+          <label>发行方 issuer（可选）</label>
+          <input id="fIssuer" value="example.com">
+        </div>
+        <div class="field pos" id="fldSecret">
+          <label>密钥 secret · Base32（必填，自动大写去空格）</label>
+          <input id="fSecret" value="JBSWY3DPEHPK3PXP" spellcheck="false" style="font-family:var(--f-code)">
+          <div class="badmsg" id="secretMsg">非法 Base32：只允许 A–Z 与 2–7（示例输入含 <b>I L O U 8 1</b>）</div>
+          <div class="dim" style="left:8px" data-dim="错误行内红字 12px"></div>
+        </div>
+        <div class="duo">
+          <div class="field">
+            <label>类型 type</label>
+            <select id="fType">
+              <option>TOTP</option><option>HOTP</option><option>STEAM</option><option>TEMPLATE</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>位数 digits（5–8）</label>
+            <select id="fDigits"><option>5</option><option selected>6</option><option>7</option><option>8</option></select>
+          </div>
+        </div>
+        <div class="duo">
+          <div class="field pos" id="fldPeriod">
+            <label>周期 period（10–120s）</label>
+            <input id="fPeriod" value="30" inputmode="numeric">
+            <div class="badmsg" id="periodMsg">周期需为 10–120 秒之间的整数</div>
+            <div class="dim" style="left:8px" data-dim="非法即行内红字"></div>
+          </div>
+          <div class="field">
+            <label>计数器 counter（HOTP）</label>
+            <div class="stepper"><button id="cntSub">−</button><span id="cntVal">0</span><button id="cntAdd">+1</button></div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="seg3 pos" id="tplKind" style="display:none">
+            <button data-k="url">URL 模板</button><button data-k="text">文本</button><button data-k="md5">MD5</button>
+            <div class="dim" style="left:8px;top:auto;bottom:0;transform:translate(0,52%)" data-dim="TEMPLATE kind（spec §5 templateCfg）"></div>
+          </div>
+        </div>
+        <button class="btn ghost pos" id="advBtn" style="align-self:flex-start">高级（算法 / 图标颜色）▾
+          <div class="dim" style="left:8px" data-dim="≥44px"></div></button>
+        <div class="adv" id="advBox">
+          <div class="field">
+            <label>算法 algorithm（STEAM 固定 SHA1）</label>
+            <select id="fAlg"><option selected>SHA1</option><option>SHA256</option><option>SHA512</option></select>
+          </div>
+          <div class="field">
+            <label>图标颜色 color（默认按 label 首字符哈希）</label>
+            <div class="swatches pos" id="iconColors">
+              <button class="sw" style="background:#6750A4" aria-pressed="false"></button>
+              <button class="sw" style="background:#3482FF" aria-pressed="false"></button>
+              <button class="sw" style="background:#34E0C8" aria-pressed="true"></button>
+              <button class="sw" style="background:#6C8CFF" aria-pressed="false"></button>
+              <button class="sw" style="background:#FF8A3D" aria-pressed="false"></button>
+              <button class="sw" style="background:#FF5C7A" aria-pressed="false"></button>
+              <div class="dim" style="left:8px;top:auto;bottom:0;transform:translate(0,52%)" data-dim="色板 44×44 · 6 色"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>图标 emoji（可选）</label>
+            <input id="fIcon" value="🔐">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn pos" id="saveBtn">保存
+            <div class="dim" style="left:8px" data-dim="按钮高 44px"></div></button>
+          <button class="btn ghost" data-goto="home">取消</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------- 屏 4：主题设置 ---------------------------- -->
+  <section class="scr" id="scr-theme">
+    <div class="appbar pos">
+      <button class="iconbtn" data-goto="home">←</button>
+      <h2>主题设置<small>语义 Token 层 × 三渲染树（spec A-07）</small></h2>
+    </div>
+    <div class="scroll">
+      <div class="sect pos">
+        <div class="st">主题（点选即时切换整机皮肤，不重建数据层）</div>
+        <div class="thcards pos">
+          <button class="thcard" data-th2="material" aria-pressed="false">
+            <div class="pv pv-material"><div class="pv-in" style="display:flex;flex-direction:column;gap:3px">
+              <div class="l"></div><div class="c">123 456</div><div class="l" style="width:50%"></div></div></div>
+            <b>Material</b><small>M3 · #6750A4<br>中圆角 tonal</small>
+          </button>
+          <button class="thcard" data-th2="miuix" aria-pressed="false">
+            <div class="pv pv-miuix"><div class="pv-in">
+              <div class="l"></div><div class="c">123 456</div><div class="l" style="width:50%"></div></div></div>
+            <b>HyperOS</b><small>squircle · #3482FF<br>分组列表</small>
+          </button>
+          <button class="thcard" data-th2="lumen" aria-pressed="true">
+            <div class="pv pv-lumen"><div class="l"></div><div class="c">123 456</div><div class="l" style="width:50%"></div></div>
+            <b>Lumen</b><small>#0C1116 · #34E0C8<br>呼吸辉光（默认）</small>
+          </button>
+          <div class="dim" style="left:8px;top:auto;bottom:0;transform:translate(0,52%)" data-dim="迷你预览高 64px"></div>
+        </div>
+      </div>
+
+      <div class="sect pos">
+        <div class="st">外观模式</div>
+        <div class="card">
+          <div class="mrow pos"><span>亮 / 暗 / 跟随系统</span>
+            <div class="seg3" style="width:180px;margin-left:auto">
+              <button data-mode="light">亮</button><button data-mode="dark" aria-pressed="true">暗</button><button data-mode="auto">跟随</button>
+            </div>
+            <div class="dim" style="left:8px" data-dim="分组行 ≥64px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sect pos">
+        <div class="st">强调色（覆盖当前主题 --primary）</div>
+        <div class="card"><div class="mrow pos">
+          <div class="swatches" id="accents">
+            <button class="sw" data-acc="reset" style="background:linear-gradient(135deg,#34E0C8,#6C8CFF)" aria-pressed="true" title="跟随主题"></button>
+            <button class="sw" data-acc="#34E0C8" style="background:#34E0C8"></button>
+            <button class="sw" data-acc="#6C8CFF" style="background:#6C8CFF"></button>
+            <button class="sw" data-acc="#6750A4" style="background:#6750A4"></button>
+            <button class="sw" data-acc="#3482FF" style="background:#3482FF"></button>
+            <button class="sw" data-acc="#FF8A3D" style="background:#FF8A3D"></button>
+          </div>
+          <div class="dim" style="left:8px" data-dim="色板 44×44 · 6 色"></div>
+        </div></div>
+      </div>
+
+      <div class="sect pos">
+        <div class="st">动效强度（控制 Lumen 呼吸 / 扫描线 / 水波速度）</div>
+        <div class="card"><div class="mrow pos">
+          <div class="seg3" style="width:100%" id="motion3">
+            <button data-mo="on" aria-pressed="true">开</button>
+            <button data-mo="low">弱</button>
+            <button data-mo="high">强</button>
+            <button data-mo="off">关</button>
+          </div>
+          <div class="dim" style="left:8px" data-dim="呼吸周期 3.2/6.4/1.6s"></div>
+        </div></div>
+      </div>
+
+      <div class="sect pos">
+        <div class="st">安全（spec §5 / D-11）</div>
+        <div class="card">
+          <div class="mrow"><div class="rt">应用锁 + 生物解锁<b class="rs"> · 已开启</b></div><span style="color:var(--primary)">✓</span></div>
+          <div class="mrow"><div class="rt">防截屏 FLAG_SECURE<b class="rs"> · 全局开（关闭时警告）</b></div><span style="color:var(--primary)">✓</span></div>
+          <div class="mrow pos"><div class="rt">剪贴板自毁<b class="rs"> · 复制后 N 秒清空</b></div>
+            <div class="seg3" style="width:150px;margin-left:auto"><button>30</button><button aria-pressed="true">60</button><button>120</button><button>关</button></div>
+          </div>
+          <div class="mrow"><div class="rt">隐藏库 / 双 PIN 路由<b class="rs"> · 见锁屏演示</b></div><span style="color:var(--primary)">✓</span></div>
+          <div class="mrow"><div class="rt">逐账目锁 perAccountLock<b class="rs"> · 3 个账户已加锁</b></div><span style="color:var(--primary)">✓</span></div>
+        </div>
+      </div>
+
+      <div class="sect pos">
+        <div class="st">系统集成件预览</div>
+        <div class="intg">
+          <div class="widget pos">
+            <div class="wt"><span>ForgeAuth <span class="demo">示例数据</span></span><span>◷ 12s</span></div>
+            <div class="wc" style="letter-spacing:2px">••• •••</div>
+            <div class="wt" style="font-size:9px">锁屏外不显码 · 点击解锁后显示（spec A-08）</div>
+            <div class="wr"><b style="transform:scaleX(.6)"></b></div>
+            <div class="dim" style="left:8px" data-dim="Widget 160×80"></div>
+          </div>
+          <div class="tile pos">
+            <div class="ti">🔒</div>
+            <div class="lock">锁定保险库</div>
+            <div class="dim" style="left:8px" data-dim="QS 磁贴文案</div"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------- 屏 5：伪装库（与主屏同构，无露馅提示） ---------------------------- -->
+  <section class="scr" id="scr-decoy">
+    <div class="appbar pos">
+      <h2>ForgeAuth<small>账户 2</small></h2>
+      <button class="iconbtn">🗑</button>
+      <button class="iconbtn" data-goto="theme">⚙</button>
+      <div class="dim" style="left:8px;transform:translate(0,-52%)" data-dim="顶栏 56px（与主屏同构）"></div>
+    </div>
+    <div class="search pos"><span>🔍</span><input placeholder="搜索标签 / 发行方">
+      <div class="dim" style="left:8px;transform:translate(0,-52%)" data-dim="搜索栏 48px"></div></div>
+    <div class="scroll"><div class="list" id="listDecoy"></div></div>
+    <button class="fab pos">＋<div class="dim" style="top:-2px;left:50%" data-dim="FAB 56×56"></div></button>
+  </section>
+
+  <!-- 通用提示 toast -->
+  <div id="toast" style="position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:40;
+    background:rgba(0,0,0,.78);color:#fff;font-size:12px;padding:8px 12px;border-radius:8px;display:none;max-width:300px"></div>
+</div><!-- /phone -->
+
+<!-- ==========================================================================
+     注释区（原型说明，非 App UI）——每屏一份
+     ========================================================================== -->
+<div class="notes" id="note-home">
+  <h3>主屏 · 设计令牌与尺寸表</h3>
+  <table><tr><th>元素</th><th>spec §7 锁定值</th><th>CSS 令牌</th></tr>
+    <tr><td>FAB</td><td>56×56px</td><td><code>--fab</code></td></tr>
+    <tr><td>触控目标下限</td><td>≥44×44px</td><td><code>--touch</code></td></tr>
+    <tr><td>账目行高</td><td>64px</td><td><code>--row-h</code></td></tr>
+    <tr><td>组头</td><td>48px</td><td><code>--grp-h</code></td></tr>
+    <tr><td>搜索栏</td><td>48px</td><td><code>--search-h</code></td></tr>
+    <tr><td>码字</td><td>32px 等宽</td><td><code>--code-fs / --f-code</code></td></tr>
+    <tr><td>issuer</td><td>14px</td><td><code>--issuer-fs</code></td></tr>
+    <tr><td>标签 label</td><td>16px（字阶）</td><td><code>--fs16</code></td></tr>
+    <tr><td>倒计时环</td><td>直径 20px / 线宽 2px</td><td><code>--ring / --ring-sw</code></td></tr>
+    <tr><td>卡片圆角 / 对话框</td><td>8px / 16px</td><td><code>--r-card / --r-dlg</code></td></tr>
+    <tr><td>间距</td><td>4px 基数，内边距 12/16</td><td><code>--sp1/2/3/4</code></td></tr>
+    <tr><td>顶栏</td><td>56px</td><td><code>--bar-h</code></td></tr>
+  </table>
+  <h4>状态矩阵覆盖</h4>
+  <ul><li>#1 默认态：工具条「默认」（打码 <code>••••••</code> → 点击显形，spec D-16）</li>
+      <li>#2 空状态：「空状态」→ 插画位 +「添加第一个账户」+ FAB</li>
+      <li>#3 loading：「loading」→ 64px 骨架行 shimmer</li>
+      <li>长按行 → 多选条（删除/移组/加锁/导出，spec D-13 批量）；长按 FAB → 手输/导入次级菜单</li>
+      <li>回收站入口：顶栏 🗑，软删 30 天自动清空（spec §5 deletedAt）</li></ul>
+  <h4>示例数据</h4>
+  <p>5 条账目（置顶/工作/银行 三组）覆盖 TOTP、HOTP（+1 计数器）、STEAM（7 位 base64 字符集）、TEMPLATE（文本模板）。
+     密钥均为 RFC 测试向量或随机串，<b class="warn">示例数据，非真实密钥</b>；码字由 secret+时间步哈希生成。</p>
+</div>
+
+<div class="notes hidden" id="note-lock">
+  <h3>锁屏 · 令牌与规则</h3>
+  <table><tr><th>元素</th><th>值</th><th>来源</th></tr>
+    <tr><td>数字键</td><td>72×72px（≥44 触控）</td><td>§7 触控下限</td></tr>
+    <tr><td>生物按钮</td><td>44px</td><td>§7 锁定值</td></tr>
+    <tr><td>标题 / 副标 / 提示</td><td>24 / 12 / 12px</td><td>§7 字阶</td></tr>
+    <tr><td>键盘间距</td><td>12px（4px×3）</td><td>§7 间距基数</td></tr>
+  </table>
+  <h4>双 PIN 路由演示（spec §5 / D-18）</h4>
+  <ul><li><code>1234</code> → 真库主屏（#scr-home）</li>
+      <li><code>0000</code> → 伪装库视图（#scr-decoy，仅 decoyVisible 账目）</li>
+      <li>其他 → 抖动 + 失败计数；提示样例「失败 5 次后冷却 30s」，冷却指数递增，10 次后仅提供重置（§5）</li>
+      <li>「重置」→ 双轨：默认抹除全部数据（二次确认 + 输入 DELETE）；开启助记词后 12 词恢复主密钥（D-17）</li></ul>
+  <p class="warn">PIN、指纹均为原型模拟，无真实凭据。</p>
+</div>
+
+<div class="notes hidden" id="note-add">
+  <h3>添加账户 · 令牌与校验</h3>
+  <table><tr><th>元素</th><th>值</th></tr>
+    <tr><td>取景框 / 四角括号</td><td>180×180px / 24×24px·3px 描边</td></tr>
+    <tr><td>扫描线</td><td>高 2px，2.4s 往复（关动效时静止）</td></tr>
+    <tr><td>输入框 / 按钮 / 色板</td><td>44px 高（触控下限）</td></tr>
+    <tr><td>字阶</td><td>标题 20 · 输入 16 · label 12 · 错误 12px</td></tr>
+    <tr><td>字段间距 / 卡片</td><td>12px · 圆角 8px（对话框 16px）</td></tr>
+  </table>
+  <h4>校验规则（spec §5）</h4>
+  <ul><li>secret：仅 <code>A–Z 2–7</code>，自动大写去空格；非法即行内红字 + <b>不提交</b>（矩阵 #4）</li>
+      <li>digits 5–8（STEAM 固定 7）· period 10–120s（STEAM/HOTP 隐藏周期）· algorithm STEAM 固定 SHA1</li>
+      <li>type=TEMPLATE → kind URL/文本/MD5 + pattern 必填</li>
+      <li>扫码失败（非 otpauth:// URI）→ 顶部错误条，不入库</li></ul>
+</div>
+
+<div class="notes hidden" id="note-theme">
+  <h3>主题设置 · 三渲染树</h3>
+  <table><tr><th>主题</th><th>皮肤差异（同结构）</th><th>锁定色值</th></tr>
+    <tr><td>Material</td><td>M3 tonal 表面、中圆角（卡片 8px）、FAB 16px 圆角</td><td>#6750A4 亮 / #D0BCFF 暗</td></tr>
+    <tr><td>HyperOS (Miuix)</td><td>大圆角 squircle 卡片（皮肤层 20px）、分组式设置列表（组间距 24px）、键控色描边</td><td>keyColor #3482FF · 亮 #FFFFFF / 暗 #1C1C1E</td></tr>
+    <tr><td>Lumen（默认）</td><td>渐变辉光码区、倒计时环呼吸动画、按压水波/光晕、细描边玻璃拟态</td><td>底 #0C1116 · 卡片 #161D26 · 主 #34E0C8 · 次 #6C8CFF；亮模式雾白 + 同色深调</td></tr>
+  </table>
+  <h4>其他令牌</h4>
+  <ul><li>分组行 ≥64px · 段控件 36px（外层 ≥44 触控） · 迷你预览 64px · Widget 160×80px（锁屏外打码，spec A-08）· QS 磁贴文案「锁定保险库」</li>
+      <li>动效强度：开 3.2s / 弱 6.4s / 强 1.6s 呼吸周期；「关」时 <code>--dur:0ms</code> 且禁用 shimmer、scanline、breathe</li>
+      <li>三主题共用同一语义 Token 层（--primary/--surface/--r-card…），切换只换渲染树不重建数据（spec A-07）</li></ul>
+  <h4 class="warn">歧义记录（取值，非改动）</h4>
+  <p>§7 同时给出「卡片圆角 8px」与 Miuix「大圆角 squircle 卡片」。原型把 8px 当作语义令牌
+     <code>--r-card</code> 锁定值（Material 原样使用），Miuix/Lumen 在皮肤层叠加 20px/14px 系数，
+     并用标注区分「令牌 8px」与「皮肤圆角」。若 lead 认定应全局 8px，改一行 CSS 变量即可。</p>
+</div>
+
+<div class="notes hidden" id="note-decoy">
+  <h3>伪装库 · 正确行为说明</h3>
+  <table><tr><th>项</th><th>值</th></tr>
+    <tr><td>结构 / 尺寸</td><td>与主屏完全同构：顶栏 56 · 搜索 48 · 行 64 · 环 20/2 · 码 32 · FAB 56</td></tr>
+    <tr><td>数据</td><td>仅 2 条 <code>decoyVisible=true</code> 账目（论坛邮箱 + 游戏账号，示例数据）</td></tr>
+    <tr><td>露馅提示</td><td><b class="warn">0 处</b>：框内无「伪装 / 隐藏 / 假库」字样、无角标、无差异色</td></tr>
+    <tr><td>空库</td><td>若无 decoyVisible 账目 → 显示与主屏一致的空状态（spec §5）</td></tr>
+  </table>
+  <p>伪装库视图与真库视觉无差别是 D-18/D-11 的设计要求：本注释区（框外）是唯一说明位置。
+     路由入口仅在锁屏输入假 PIN（演示用 <code>0000</code>）触发。</p>
+  <h4>待 lead 裁决（原型不擅自实现）</h4>
+  <p class="warn">伪装库顶栏 ⚙ 在原型里直接复用「主题设置」屏，而该屏「安全」分组含
+     「隐藏库 / 双 PIN 路由」条目 → 真机若沿用会露馅。建议 S-08 让伪装库进入精简设置页
+     （移除隐藏库/双 PIN/回收站条目）。原型仅记录，不改 §7 结构。</p>
+</div>
+</div><!-- /stage -->
+<script>
+/* ============================================================================
+   ForgeAuth 原型逻辑（纯演示，零网络、零持久化、零真实凭据）
+   ========================================================================== */
+(function(){
+'use strict';
+var phone=document.getElementById('phone');
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+/* ---------- toast ---------- */
+var toastEl=$('#toast'),toastT=0;
+function toast(msg){toastEl.textContent=msg;toastEl.style.display='block';
+  clearTimeout(toastT);toastT=setTimeout(function(){toastEl.style.display='none'},1800)}
+
+/* ---------- 示例数据（占位，均标「示例数据」；密钥为 RFC 测试向量/随机串，非真实） ---------- */
+var ACC=[
+ {id:1,icon:'🐙',label:'GitHub',issuer:'github.com',type:'TOTP',alg:'SHA1',digits:6,period:30,secret:'JBSWY3DPEHPK3PXP',group:'置顶',pinned:true,lock:false},
+ {id:2,icon:'📮',label:'企业邮箱',issuer:'mail.example-corp.cn',type:'TOTP',alg:'SHA256',digits:8,period:30,secret:'KRSXG5BAMFWWK4QZ',group:'工作',pinned:false,lock:false},
+ {id:3,icon:'🛰',label:'内网 VPN',issuer:'vpn.example-corp.cn',type:'HOTP',alg:'SHA1',digits:6,counter:37,secret:'NBQG2Z3AMZXHEY3A',group:'工作',pinned:false,lock:true},
+ {id:4,icon:'🏦',label:'示例银行',issuer:'online.example-bank.cn',type:'TOTP',alg:'SHA1',digits:6,period:30,secret:'O4VQON5ZGKQON5ZG',group:'银行',pinned:false,lock:true},
+ {id:5,icon:'🎮',label:'Steam',issuer:'store.steampowered.com',type:'STEAM',alg:'SHA1',digits:7,period:30,secret:'LBQHEYHGBJWZSFGB',group:'娱乐',pinned:false,lock:false}
+];
+var DECOY=[
+ {id:91,icon:'💬',label:'论坛邮箱',issuer:'forum.example-bbs.cn',type:'TOTP',alg:'SHA1',digits:6,period:30,secret:'OR4XKZDQ',group:'常用',pinned:false,lock:false,decoy:true},
+ {id:92,icon:'🕹',label:'游戏账号',issuer:'account.example-game.com',type:'TOTP',alg:'SHA1',digits:6,period:30,secret:'KRSXG5BN',group:'常用',pinned:false,lock:false,decoy:true}
+];
+/* 以上 secret 全部为随机示例串（非真实密钥） */
+
+/* ---------- 伪随机码生成：hash(secret + step)，有「真随机感」且同周期稳定 ---------- */
+function h32(str){var h=2166136261>>>0;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h>>>0}
+var B5='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+var STEAM='23456789BCDFGHJKMNPQRTVWXY';
+function codeFor(a,t){
+  if(a.type==='HOTP'){var n=h32(a.secret+':'+a.counter)%Math.pow(10,a.digits);return pad(n,a.digits)}
+  var step=Math.floor(t/a.period);
+  if(a.type==='STEAM'){var s='',x=h32(a.secret+':'+step);for(var i=0;i<7;i++){s+=STEAM[x%STEAM.length];x=Math.floor(x/STEAM.length)}return s}
+  var n2=h32(a.secret+':'+step+':'+a.digits)%Math.pow(10,a.digits);return pad(n2,a.digits)
+}
+function pad(n,d){var s=''+n;while(s.length<d)s='0'+s;return s}
+function fmt(c){ if(c.type==='STEAM')return c.slice(0,3)+' '+c.slice(3);
+  if(c.length===8)return c.slice(0,4)+' '+c.slice(4); return c.slice(0,3)+' '+c.slice(3) }
+function mask(a){return new Array(a.type==='STEAM'?7:a.digits+1).join('•')}
+
+/* ---------- 行渲染 ---------- */
+var C=2*Math.PI*9; /* 环周长：直径 20px、线宽 2px → r=9 */
+function rowHTML(a,rev){
+  var right;
+  if(a.type==='HOTP'){
+    right='<div class="ring" style="visibility:hidden"></div>';
+  }else{
+    right='<div class="ring pos"><svg viewBox="0 0 20 20" aria-hidden="true">'+
+      '<circle class="trk" cx="10" cy="10" r="9"></circle>'+
+      '<circle class="arc" cx="10" cy="10" r="9" stroke-dasharray="'+C.toFixed(2)+'" stroke-dashoffset="0"></circle></svg>'+
+      '<div class="dim" style="left:50%;top:-1px" data-dim="环 20px/2px"></div></div>';
+  }
+  return '<div class="row pos" data-id="'+a.id+'" title="点击显形 / 长按多选">'+
+    '<div class="chk"><i></i></div>'+
+    '<div class="avatar pos" style="color:'+ (a.color||'var(--primary)') +'">'+a.icon+'</div>'+
+    '<div class="rmain pos"><div class="lbl">'+a.label+
+      (a.lock?' <span class="tag">🔒</span>':'')+
+      (a.pinned?' <span class="tag">置顶</span>':'')+
+      ' <span class="tag">'+a.type+'</span></div>'+
+      '<div class="iss">'+a.issuer+' <span class="demo">示例数据</span></div>'+
+      '<div class="dim dim-l" style="top:auto;bottom:0;transform:translate(0,52%)" data-dim="字阶 16 / issuer 14"></div></div>'+
+    '<div class="rcode'+(rev?' rev':'')+'">'+(rev?fmt(codeFor(a,now())):mask(a))+
+      '<div class="dim" style="left:50%;top:-2px" data-dim="码字 32px 等宽"></div></div>'+
+    (a.type==='HOTP'?'<button class="iconbtn pos" data-hotp="'+a.id+'" style="font-size:12px;color:var(--primary)">+1</button>':'')+
+    right+'<div class="dim dim-r" style="top:0;left:auto" data-dim="行 64px"></div></div>'
+}
+function groupHTML(list,vault){
+  var groups=[],seen={};
+  list.forEach(function(a){if(!seen[a.group]){seen[a.group]=1;groups.push(a.group)}});
+  var out='';
+  groups.forEach(function(g){
+    var items=list.filter(function(a){return a.group===g});
+    out+='<div class="grphead pos"><span class="caret">▾</span>'+g+
+      '<span class="cnt">'+items.length+'</span>'+
+      '<div class="dim" style="left:8px;transform:translate(0,-52%)" data-dim="组头 48px / 间距基数 4px"></div></div>'+
+      '<div class="glist">'+items.map(function(a){return rowHTML(a,revealed[a.id])}).join('')+'</div>';
+  });
+  return out;
+}
+
+/* ---------- 状态 ---------- */
+var revealed={}, selMode=false, sel={};
+function now(){return Math.floor(Date.now()/1000)}
+function listData(v){return v==='decoy'?DECOY:ACC}
+function filtered(v){
+  var q=(v==='decoy'?$('#scr-decoy .search input'):$('#q')).value.trim().toLowerCase();
+  var d=listData(v);
+  return q?d.filter(function(a){return (a.label+a.issuer).toLowerCase().indexOf(q)>=0}):d
+}
+function render(v){
+  var el=v==='decoy'?$('#listDecoy'):$('#listHome');
+  var d=filtered(v);
+  el.innerHTML=d.length?groupHTML(d,v):'<p style="font-size:var(--fs12);color:var(--text3);padding:16px 4px">无匹配结果（搜索过滤，非空状态）</p>';
+  bindRows(el,v);tick(true)
+}
+
+/* ---------- 行交互：点击显形（D-16 默认打码）、长按多选 ---------- */
+function bindRows(root,v){
+  $$('.row',root).forEach(function(r){
+    var timer=null,fired=false;
+    r.addEventListener('pointerdown',function(){fired=false;timer=setTimeout(function(){fired=true;enterSel(r.dataset.id)},520)});
+    ['pointerup','pointerleave','pointercancel'].forEach(function(e){r.addEventListener(e,function(){clearTimeout(timer)})});
+    r.addEventListener('click',function(e){
+      if(fired||e.target.closest('[data-hotp]'))return;
+      if(selMode){toggleSel(r);return}
+      var id=+r.dataset.id;revealed[id]=!revealed[id];
+      var a=listData(v).filter(function(x){return x.id===id})[0];
+      var rc=$('.rcode',r);
+      if(revealed[id]){rc.classList.add('rev');rc.childNodes[0].nodeValue=fmt(codeFor(a,now()));
+        toast('已显形（示例数据 · 点击可再打码）')}
+      else{rc.classList.remove('rev');rc.childNodes[0].nodeValue=mask(a)}
+    });
+    var hb=$('[data-hotp]',r);
+    if(hb)hb.addEventListener('click',function(ev){ev.stopPropagation();
+      var a=ACC.filter(function(x){return x.id===+hb.dataset.hotp})[0];a.counter++;
+      toast('HOTP counter +1 → '+a.counter+'（示例数据）');render('home')});
+  });
+}
+function enterSel(id){if(selMode)return;selMode=true;sel={};$('#selbar').classList.add('on');
+  $('#scr-home').classList.add('selmode');toggleSelID(id,true)}
+function exitSel(){selMode=false;sel={};$('#selbar').classList.remove('on');$('#scr-home').classList.remove('selmode');render('home')}
+function toggleSel(r){toggleSelID(r.dataset.id)}
+function toggleSelID(id,silent){sel[id]=!sel[id];
+  $$('#listHome .row').forEach(function(r){r.classList.toggle('sel',!!sel[r.dataset.id]);
+    var i=$('.chk i',r);if(i)i.style.background=sel[r.dataset.id]?'var(--primary)':''});
+  var n=Object.keys(sel).filter(function(k){return sel[k]}).length;
+  $('#selCount').textContent='已选 '+n+' 项';if(!n&&!silent)exitSel()}
+$('#selExit').addEventListener('click',exitSel);
+$$('#selbar [data-act]').forEach(function(b){b.addEventListener('click',function(){
+  var n=Object.keys(sel).filter(function(k){return sel[k]}).length;
+  if(!n){toast('先选择账目（长按行进入多选）');return}
+  var map={del:'删除 → 软删入回收站（deletedAt，30 天清空）',move:'移组 → 选择分组',lock:'加锁 → perAccountLock + 生物验证',export:'导出 → 标准 URI 批量 / 加密备份'};
+  toast('批量'+b.textContent+'（'+n+' 项）· '+map[b.dataset.act]+' · 原型演示');});});
+
+/* ---------- 倒计时环 + 码字刷新（每秒） ---------- */
+function tick(force){
+  var t=now();
+  ['#listHome','#listDecoy'].forEach(function(sel2){
+    $$(sel2+' .row').forEach(function(r){
+      var a=listData(sel2==='#listDecoy'?'decoy':'home').filter(function(x){return x.id===+r.dataset.id})[0];
+      if(!a||a.type==='HOTP')return;
+      var rc=$('.rcode',r),arc=$('.arc',r);if(!arc)return;
+      var left=a.period-(t%a.period);
+      arc.setAttribute('stroke-dashoffset',(C*(1-left/a.period)).toFixed(2));
+      $('.ring',r).classList.toggle('warn',left<=5);
+      if(revealed[a.id]&&rc){var c=fmt(codeFor(a,t));if(rc.childNodes[0].nodeValue!==c)rc.childNodes[0].nodeValue=c}
+    });
+  });
+}
+setInterval(tick,1000);
+
+/* ---------- 屏幕切换 ---------- */
+function goto(name){
+  $$('.scr').forEach(function(s){s.classList.toggle('on',s.id==='scr-'+name)});
+  $$('.pbar [data-scr]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.scr===name))});
+  $$('.notes').forEach(function(n){n.classList.toggle('hidden',n.id!=='note-'+name)});
+  if(name==='home')render('home');if(name==='decoy')render('decoy');
+}
+$$('.pbar [data-scr]').forEach(function(b){b.addEventListener('click',function(){goto(b.dataset.scr)})});
+document.addEventListener('click',function(e){
+  var g=e.target.closest('[data-goto]');if(g){goto(g.dataset.goto);
+    if(g.dataset.tab==='manual'){switchTab('manual')}
+    if(g.dataset.tab==='import'){switchTab('manual');toast('导入：Google 迁移码 / Aegis / andOTP / 2FAS / FreeOTP（原型入口）')}
+    $('#fabmenu').classList.remove('on')}
+});
+
+/* ---------- 主题 / 模式 / 强调色 / 动效 ---------- */
+function setTheme(th){phone.dataset.theme=th;
+  $$('.pbar [data-th]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.th===th))});
+  $$('.thcard').forEach(function(c){c.setAttribute('aria-pressed',String(c.dataset.th2===th))});
+  toast('主题 → '+th)}
+$$('.pbar [data-th]').forEach(function(b){b.addEventListener('click',function(){setTheme(b.dataset.th)})});
+$$('.thcard').forEach(function(c){c.addEventListener('click',function(){setTheme(c.dataset.th2)})});
+function setMode(m){
+  var dark=m==='dark'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  phone.dataset.mode=dark?'dark':'light';
+  $$('[data-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.mode===m))});
+  phone.dataset.modewant=m;
+}
+$$('[data-mode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.mode)})});
+$$('#accents .sw').forEach(function(s){s.addEventListener('click',function(){
+  $$('#accents .sw').forEach(function(x){x.setAttribute('aria-pressed',String(x===s))});
+  if(s.dataset.acc==='reset')phone.style.removeProperty('--primary'),phone.style.removeProperty('--on-primary');
+  else{phone.style.setProperty('--primary',s.dataset.acc);
+    phone.style.setProperty('--on-primary',phone.dataset.mode==='dark'?'#04231E':'#FFFFFF')}
+  toast('强调色 → '+s.dataset.acc)});});
+$$('#motion3 [data-mo]').forEach(function(b){b.addEventListener('click',function(){
+  $$('#motion3 [data-mo]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+  phone.dataset.motion=b.dataset.mo})});
+
+/* ---------- 标注开关 ---------- */
+$('#annoBtn').addEventListener('click',function(){
+  var on=!document.body.classList.contains('anno');
+  document.body.classList.toggle('anno',on);
+  this.textContent='标注 '+(on?'ON':'OFF');this.setAttribute('aria-pressed',String(on))});
+
+/* ---------- 主屏三态切换 ---------- */
+$$('.pbar [data-state]').forEach(function(b){b.addEventListener('click',function(){
+  $$('.pbar [data-state]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+  var s=$('#scr-home').classList;
+  s.remove('state-empty','state-loading');
+  if(b.dataset.state!=='default')s.add('state-'+b.dataset.state);
+  goto('home')})});
+
+/* ---------- FAB：点击=添加，长按=次级菜单 ---------- */
+(function(){var fab=$('#fab'),t,held;
+  fab.addEventListener('pointerdown',function(){held=false;t=setTimeout(function(){held=true;$('#fabmenu').classList.toggle('on')},520)});
+  ['pointerup','pointerleave','pointercancel'].forEach(function(e){fab.addEventListener(e,function(){clearTimeout(t)})});
+  fab.addEventListener('click',function(){if(!held)goto('add')});
+})();
+
+/* ---------- 回收站 ---------- */
+$('#btnRecycle').addEventListener('click',function(){$('#recycle').classList.add('on')});
+$('#recClose').addEventListener('click',function(){$('#recycle').classList.remove('on')});
+$('#recycle').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')});
+
+/* ---------- 锁屏：双 PIN 路由 + 失败计数 + 冷却样例 ---------- */
+var pin='',fails=0,cool=0,coolT=0;
+function drawDots(){$$('#dots i').forEach(function(d,i){d.classList.toggle('f',i<pin.length)});
+  $$('#dots i').forEach(function(d,i){d.style.opacity=(pin.length>=4&&i>=4)?0:1})}
+function lockHint(msg,bad){var h=$('#lockHint');h.textContent=msg;h.classList.toggle('err',!!bad)}
+$$('#pad button').forEach(function(b){b.addEventListener('click',function(){
+  var k=b.dataset.k;
+  if(k==='del'){pin=pin.slice(0,-1);drawDots();return}
+  if(k==='reset'){openReset();return}
+  if(cool>0){lockHint('冷却中，请 '+cool+'s 后再试（失败 5 次起冷却 30s 指数递增）',true);return}
+  if(k&&/^[0-9]$/.test(k)&&pin.length<4){pin+=k;drawDots()}
+  if(pin.length===4)setTimeout(check,180);
+})});
+function check(){
+  if(pin==='1234'){pin='';drawDots();lockHint('已解锁 → 真库（示例路由）');fails=0;goto('home')}
+  else if(pin==='0000'){pin='';drawDots();lockHint('已解锁 → 视图（双 PIN 路由演示）');fails=0;goto('decoy')}
+  else{pin='';drawDots();fails++;
+    $('#pad').classList.add('shake');setTimeout(function(){$('#pad').classList.remove('shake')},360);
+    if(fails>=5){cool=30;clearInterval(coolT);coolT=setInterval(function(){cool--;lockHint('冷却中 '+cool+'s（样例：失败 5 次 → 冷却 30s，之后指数递增）',true);
+      if(cool<=0){clearInterval(coolT);lockHint('冷却结束，可再次输入（当前失败 '+fails+' 次）')}},1000);
+      lockHint('失败 5 次后冷却 30s（已触发冷却样例）',true)}
+    else lockHint('PIN 错误 · 失败 '+fails+' 次；失败 5 次后冷却 30s · 10 次后仅提供重置',true)}
+}
+$('#bio').addEventListener('click',function(){lockHint('生物验证通过（原型模拟）→ 主屏');goto('home')});
+
+/* ---------- 重置双轨弹层（D-17） ---------- */
+function openReset(){
+  var st=document.createElement('div');st.className='sheet on';
+  st.innerHTML='<div class="sheetin"><h3>重置应用</h3>'+
+    '<p>默认轨道：抹除全部数据（含真库 + 伪装库 + 主密钥），不可撤销。</p>'+
+    '<p>可选轨道：开启助记词恢复后，用 12 词恢复主密钥（spec O-02 / D-17）。</p>'+
+    '<p>请输入 <b style="color:var(--err)">DELETE</b> 二次确认：</p>'+
+    '<input id="delIn" style="height:44px;width:100%;border:1px solid var(--err);border-radius:8px;padding:0 12px;background:var(--card);color:var(--text)">'+
+    '<p style="margin-top:16px"><button class="btn danger" id="delGo">抹除全部数据</button> '+
+    '<button class="btn ghost" id="delNo">取消</button></p></div>';
+  phone.appendChild(st);
+  $('#delNo',st).addEventListener('click',function(){st.remove()});
+  st.addEventListener('click',function(e){if(e.target===st)st.remove()});
+  $('#delGo',st).addEventListener('click',function(){
+    if($('#delIn',st).value!=='DELETE'){toast('需输入 DELETE 二次确认（不执行）');return}
+    st.remove();pin='';drawDots();toast('原型不删除任何数据 · 真实实现将抹除全部');
+  });
+}
+
+/* ---------- 添加账户 ---------- */
+function switchTab(t){
+  var man=(t==='manual');
+  $('#viewScan').style.display=man?'none':'grid';
+  $('#formManual').classList.toggle('hidden',!man);
+  $('#tabScan').setAttribute('aria-pressed',String(!man));
+  $('#tabManual').setAttribute('aria-pressed',String(man));
+}
+$('#tabScan').addEventListener('click',function(){switchTab('scan');$('#errBanner').classList.add('on');
+  toast('模拟解码失败样例（非 otpauth:// URI）')});
+$('#tabManual').addEventListener('click',function(){switchTab('manual')});
+$('#errBanner').addEventListener('click',function(){this.classList.remove('on')});
+
+var B32=/^[A-Z2-7]+$/;
+function validate(){
+  var s=$('#fSecret'),wrap=$('#fldSecret');
+  var clean=s.value.toUpperCase().replace(/\s+/g,'');
+  s.value=clean; /* spec §5：手输自动大写去空格 */
+  var okB=B32.test(clean);
+  wrap.classList.toggle('bad',!okB);
+  var badChars=clean.replace(/[A-Z2-7]/g,'');
+  $('#secretMsg').innerHTML=!okB?('非法 Base32：只允许 <b>A–Z 2–7</b>'+(clean?('，当前含非法字符 <b>'+badChars+'</b>'):'，密钥不能为空')):'';
+  var p=$('#fPeriod'),pw=$('#fldPeriod'),pv=parseInt(p.value,10);
+  var needPeriod=['TOTP','STEAM'].indexOf($('#fType').value)>=0;
+  var okP=!needPeriod||(pv>=10&&pv<=120);
+  pw.classList.toggle('bad',!okP);
+  var okL=$('#fLabel').value.trim().length>0;
+  $('#fLabel').closest('.field').classList.toggle('bad',!okL);
+  $('#saveBtn').disabled=!(okB&&okP&&okL);
+  $('#saveBtn').style.opacity=(okB&&okP&&okL)?1:.5;
+  return okB&&okP&&okL
+}
+['#fSecret','#fPeriod','#fLabel'].forEach(function(s){$(s).addEventListener('input',validate)});
+$('#fType').addEventListener('change',function(){
+  var v=this.value,d=$('#fDigits'),al=$('#fAlg');
+  $('#fldPeriod').style.display=(v==='TOTP'||v==='STEAM')?'':'none';
+  $('#tplKind').style.display=(v==='TEMPLATE')?'flex':'none';
+  if(v==='STEAM'){d.value='7';d.disabled=true;al.value='SHA1';al.disabled=true;
+    toast('STEAM：固定 7 位 + SHA1（spec §5）')}
+  else{d.disabled=false;al.disabled=false}
+  if(v==='HOTP')toast('HOTP：使用 counter 步进 +1，无周期');
+  validate()});
+$('#cntAdd').addEventListener('click',function(){var n=+$('#cntVal').textContent;$('#cntVal').textContent=n+1});
+$('#cntSub').addEventListener('click',function(){var n=+$('#cntVal').textContent;$('#cntVal').textContent=Math.max(0,n-1)});
+$('#advBtn').addEventListener('click',function(){var o=$('#advBox').classList.toggle('on');
+  this.textContent='高级（算法 / 图标颜色）'+(o?'▴':'▾')});
+$$('#iconColors .sw').forEach(function(s){s.addEventListener('click',function(){
+  $$('#iconColors .sw').forEach(function(x){x.setAttribute('aria-pressed',String(x===s))})})});
+$('#saveBtn').addEventListener('click',function(){
+  if(!validate()){toast('校验未通过 → 不提交（spec §5 错误态）');return}
+  var a={id:Date.now()%100000,icon:$('#fIcon').value||'🔐',label:$('#fLabel').value,
+    issuer:$('#fIssuer').value,type:$('#fType').value,alg:$('#fAlg').value,
+    digits:+$('#fDigits').value,period:+($('#fPeriod').value)||30,counter:+$('#cntVal').value,
+    secret:$('#fSecret').value,group:'未分组',pinned:false,lock:false,
+    color:$$('#iconColors .sw').filter(function(x){return x.getAttribute('aria-pressed')==='true'})[0].style.background};
+  ACC.push(a);revealed[a.id]=false;
+  $$('.pbar [data-state]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.state==='default'))});
+  $('#scr-home').classList.remove('state-empty','state-loading');
+  toast('已保存（示例数据，仅存内存）→ 主屏');goto('home');
+  $('#advBtn').textContent='高级（算法 / 图标颜色）▾';
+});
+/* 预置一次非法输入演示入口：扫码页错误条默认隐藏 */
+$('#errBanner').classList.remove('on');
+
+/* ---------- 搜索过滤（主屏 + 伪装视图同构行为） ---------- */
+[['#q','home'],['#scr-decoy .search input','decoy']].forEach(function(pair){
+  var el=$(pair[0]);if(el)el.addEventListener('input',function(){render(pair[1])});
+});
+
+/* ---------- 初始渲染 ---------- */
+setMode('dark');setTheme('lumen');render('home');render('decoy');drawDots();
+/* 允许在锁屏用实体键盘输入 */
+document.addEventListener('keydown',function(e){
+  if(!$('#scr-lock').classList.contains('on'))return;
+  if(/^[0-9]$/.test(e.key)){var b=$('#pad [data-k="'+e.key+'"]');if(b)b.click()}
+  if(e.key==='Backspace'){var d=$('#pad [data-k="del"]');if(d)d.click()}
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+otpauth://totp/GitHub:octocat?secret=JBSWY3DPEHPK3PXP&issuer=GitHub
+otpauth://hotp/Bank:mom?secret=JBSWY3DPEHPK3PXP&counter=7&issuer=Bank&digits=8&algorithm=SHA512
