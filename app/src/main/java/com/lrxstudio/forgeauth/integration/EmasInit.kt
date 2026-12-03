@@ -2,15 +2,13 @@ package com.lrxstudio.forgeauth.integration
 
 import android.app.Application
 import android.content.Context
-import com.lrxstudio.forgeauth.data.cloud.CloudDI
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 /**
- * EMAS 运维 SDK 收敛点（C-07 混合策略 / C-26 Sophix / C-27 反馈，
- * docs/EMAS-云服务配置教程.md §1、§5）。
+ * EMAS 运维 SDK 收敛点（C-07 混合策略 / C-26 Sophix，
+ * docs/EMAS-云服务配置教程.md §1、§5）。C-09：反馈 SDK 永久缓接，
+ * 本文件只剩热修复一条活路径。
  *
- * ══ ForgeApplication 接线（lead 执行；本文件是全部云侧初始化）══
+ * ══ ForgeApplication 接线（lead 已落盘）══
  *
  * ```kotlin
  * class ForgeApplication : Application() {
@@ -26,35 +24,30 @@ import kotlinx.coroutines.runBlocking
  *         VaultDI.init(this)      // 既有，必须最先
  *         AppBridge.attach(this)  // 既有
  *         CloudDI.init(this)      // C-08 新增（依赖 VaultDI 已 init）
- *         EmasInit.feedback(this) // C-27 反馈（默认关，内部自查开关）
+ *         EmasInit.feedback(this) // C-09 起为兼容接线的空实现
  *     }
  * }
  * ```
  *
  * ── 为什么反射 ────────────────────────────────────────────────────────
- * EMAS SDK（com.aliyun.ams:alicloud-android-hotfix:3.4.2 /
- * alicloud-android-feedback:3.5.4）在 Maven Central **不存在**（已核实：
- * search.maven.org g:"com.aliyun.ams" numFound=0），仅在
- * https://maven.aliyun.com/repository/public 可解析 —— 启用需要
- * settings.gradle.kts 加仓库（lead 所有）+ app/build.gradle.kts 解注释
- * 依赖行（C-07 已就位）。反射让**离线 CI 与加仓库前的构建零风险**：
- * 依赖不在 → ClassNotFoundException → 静默跳过；依赖加上 → 立即生效，
- * 本文件一字不改。API 签名取自实际 AAR javap（3.4.2/3.5.4，非记忆）：
+ * Sophix（com.aliyun.ams:alicloud-android-hotfix:3.4.2）在 Maven Central
+ * **不存在**（已核实：search.maven.org g:"com.aliyun.ams" numFound=0），仅在
+ * https://maven.aliyun.com/repository/public 可解析 —— lead 已加仓库并启用
+ * 依赖（C-08 落地）。反射让 SDK 缺席时构建/运行都不破：
+ * 类不在 → ClassNotFoundException → 静默跳过。API 签名取自实际 AAR javap
+ * （3.4.2，非记忆）：
  *  - com.taobao.sophix.SophixManager: getInstance(); setContext(Application);
  *    setAppVersion(String); setAesKey(String); setEnableDebug(boolean);
  *    initialize(); queryAndLoadNewPatch()
- *  - com.alibaba.sdk.android.feedback.impl.FeedbackAPI:
- *    init(Application); openFeedbackActivity(); setLogEnabled(boolean)
+ * （alicloud-android-feedback:3.5.4 签名同批核实过，因 C-09 不再使用。）
  *
  * ── 安全跳过（离线 CI 无 secrets 也能构建+运行）───────────────────────
  * 无 assets/aliyun-emas-services.json（教程 §1.3 的 CI 注入产物）或
- * debug 包时，全部直接 return —— SDK 缺凭据会抛异常，绝不放进执行路径。
+ * debug 包时，sophix() 直接 return —— SDK 缺凭据会抛异常，绝不放进执行路径。
  */
 object EmasInit {
 
     private const val SERVICES_JSON = "aliyun-emas-services.json"
-
-    @Volatile private var feedbackReady = false
 
     /** 凭据文件是否随包（CI 从 secrets.EMAS_SERVICES_JSON_B64 注入，教程 §1.3）。 */
     fun hasServicesJson(ctx: Context): Boolean =
@@ -90,34 +83,17 @@ object EmasInit {
     }
 
     /**
-     * C-27 EMAS 移动用户反馈。调用时机：Application.onCreate（CloudDI.init 之后，
-     * 需要读 [CloudPrefs.feedbackEnabled]）。**默认关**：开关关 → 不初始化。
+     * C-27/C-09 EMAS 移动用户反馈 —— **永久缓接（空实现）**。
+     *
+     * lead 决策（C-09，2026-12-03）：alicloud-android-feedback AAR 会自动
+     * merge RECORD_AUDIO / CAMERA / WRITE_EXTERNAL_STORAGE / READ_MEDIA_AUDIO
+     * 四项隐私权限，违背 D-22「权限清单封闭」。**不要恢复此路径**。
+     * 反馈入口已改走云函数 `auth` 的 `sendFeedback` action
+     * （契约见 cloudfunctions/auth/README.md；UI 在 CloudScreen ⑤ 区块）。
+     * 方法保留仅为兼容 ForgeApplication.onCreate 既有接线，调用无副作用。
      */
     fun feedback(app: Application) {
-        if (!hasServicesJson(app)) return
-        val enabled = runCatching {
-            runBlocking { CloudDI.prefs.feedbackEnabled.first() }
-        }.getOrDefault(false)
-        if (!enabled) return
-        runCatching {
-            val api = Class.forName("com.alibaba.sdk.android.feedback.impl.FeedbackAPI")
-            api.getMethod("init", Application::class.java).invoke(null, app)
-            feedbackReady = true
-            Unit
-        }
-    }
-
-    /**
-     * 打开反馈页（云屏/关于页入口调用）。
-     * @return false = 未启用/未初始化（UI 提示「反馈未启用」，见教程 §1/§5）。
-     */
-    fun openFeedback(): Boolean {
-        if (!feedbackReady) return false
-        return runCatching {
-            Class.forName("com.alibaba.sdk.android.feedback.impl.FeedbackAPI")
-                .getMethod("openFeedbackActivity").invoke(null)
-            true
-        }.getOrDefault(false)
+        // no-op（C-09）
     }
 
     private fun isDebuggable(ctx: Context): Boolean =

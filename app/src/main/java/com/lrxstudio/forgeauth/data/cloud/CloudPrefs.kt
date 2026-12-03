@@ -22,7 +22,8 @@ import kotlinx.coroutines.flow.map
  * 新建 `forge_cloud_prefs`，**不动** data/SettingsStore 既有键（R-11 边界）。
  *
  * 内容：云同步开关（默认关，C-07 修订文案口径）、网关地址、会话 token、
- * 登录邮箱、反馈开关（D-27 默认关）、登录后可自动拉取开关、上次推/拉时间。
+ * 登录邮箱、自动拉取开关（D-25）、上次推/拉时间。
+ * （原「反馈开关 D-27」已随 C-09 反馈改走云函数而移除。）
  *
  * ⚠ token 为会话凭据，明文存 DataStore（app 私有目录）——与 pin 哈希同级别
  * 的本机信任边界；泄漏面 = 已 root + 拔库，此时 vault 密文同样在库里，不新增
@@ -37,10 +38,10 @@ class CloudPrefs(context: Context) {
         val GATEWAY_URL = stringPreferencesKey("gatewayUrl")            // 教程 §3.5 触发地址
         val TOKEN = stringPreferencesKey("sessionToken")                // 云函数会话 token
         val EMAIL = stringPreferencesKey("email")                       // 仅展示/预填用
-        val FEEDBACK_ENABLED = booleanPreferencesKey("feedbackEnabled") // D-27 默认关
         val AUTO_PULL = booleanPreferencesKey("autoPullOnOpen")         // D-25 登录后可自动拉取
         val LAST_PUSH_AT = longPreferencesKey("lastPushAt")
         val LAST_PULL_AT = longPreferencesKey("lastPullAt")
+        // C-09 移除 feedbackEnabled（EMAS feedback SDK 永久缓接，反馈走云函数 sendFeedback）
     }
 
     private val safePrefs: Flow<Preferences> = store.data.catch { e ->
@@ -52,7 +53,6 @@ class CloudPrefs(context: Context) {
     val gatewayUrl: Flow<String> = safePrefs.map { it[Keys.GATEWAY_URL] ?: "" }
     val email: Flow<String> = safePrefs.map { it[Keys.EMAIL] ?: "" }
     val loggedIn: Flow<Boolean> = safePrefs.map { !it[Keys.TOKEN].isNullOrEmpty() }
-    val feedbackEnabled: Flow<Boolean> = safePrefs.map { it[Keys.FEEDBACK_ENABLED] ?: false }
     val autoPull: Flow<Boolean> = safePrefs.map { it[Keys.AUTO_PULL] ?: true }
     val lastPushAt: Flow<Long> = safePrefs.map { it[Keys.LAST_PUSH_AT] ?: 0L }
     val lastPullAt: Flow<Long> = safePrefs.map { it[Keys.LAST_PULL_AT] ?: 0L }
@@ -66,7 +66,6 @@ class CloudPrefs(context: Context) {
     // ── 写 ────────────────────────────────────────────────────────────
     suspend fun setCloudEnabled(v: Boolean) = store.edit { it[Keys.CLOUD_ENABLED] = v }
     suspend fun setGatewayUrl(v: String) = store.edit { it[Keys.GATEWAY_URL] = v.trim() }
-    suspend fun setFeedbackEnabled(v: Boolean) = store.edit { it[Keys.FEEDBACK_ENABLED] = v }
     suspend fun setAutoPull(v: Boolean) = store.edit { it[Keys.AUTO_PULL] = v }
     suspend fun setSession(token: String, emailAddr: String) = store.edit {
         it[Keys.TOKEN] = token

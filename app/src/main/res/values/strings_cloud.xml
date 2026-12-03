@@ -55,12 +55,20 @@
     <string name="cloud_conflict_body">云端更新时间 %1$s，本地 %2$s 更新。继续下载将用云端旧账本覆盖本地，确定吗？</string>
     <string name="cloud_conflict_force">仍要覆盖本地</string>
 
-    <string name="cloud_section_feedback">用户反馈</string>
-    <string name="cloud_feedback_label">EMAS 移动用户反馈</string>
-    <string name="cloud_feedback_sub">默认关闭；开启后需重启应用生效（SDK 在启动时初始化）</string>
-    <string name="cloud_toast_feedback_restart">已切换反馈开关，重启后生效</string>
-    <string name="cloud_feedback_open">打开反馈页</string>
-    <string name="cloud_feedback_unavailable">反馈未启用：需随包 EMAS 凭据并完成初始化（见教程 §1）</string>
+    <!-- C-09 反馈：云函数 sendFeedback（替代 EMAS feedback SDK，零系统权限） -->
+    <string name="cloud_section_feedback">意见反馈</string>
+    <string name="cloud_fb_desc">经云函数发到开发者邮箱，不申请录音/相机等任何系统权限；可匿名，已登录自动署名。</string>
+    <string name="cloud_fb_cat_bug">缺陷</string>
+    <string name="cloud_fb_cat_idea">建议</string>
+    <string name="cloud_fb_cat_other">其他</string>
+    <string name="cloud_fb_content">反馈内容</string>
+    <string name="cloud_fb_counter">%1$d / 4096</string>
+    <string name="cloud_fb_contact">联系方式（可选）</string>
+    <string name="cloud_fb_contact_ph">邮箱或其他联系方式</string>
+    <string name="cloud_fb_send">发送反馈</string>
+    <string name="cloud_fb_sent">反馈已送达云函数，感谢！</string>
+    <string name="cloud_fb_err_freq">反馈发送过于频繁，请 60 秒后再试</string>
+    <string name="cloud_fb_err_big">反馈内容超过 4KB 上限</string>
 
     <string name="cloud_tutorial_ref">首次使用请按工程内 docs/EMAS-云服务配置教程.md 配置阿里云侧（Serverless + DirectMail），约 30 分钟。</string>
 

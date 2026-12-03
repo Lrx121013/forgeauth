@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,19 +28,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.lrxstudio.forgeauth.R
 import com.lrxstudio.forgeauth.data.cloud.HttpAuthApi
 import com.lrxstudio.forgeauth.data.cloud.SyncOutcome
-import com.lrxstudio.forgeauth.integration.EmasInit
 import com.lrxstudio.forgeauth.ui.state.AppBridge
 import com.lrxstudio.forgeauth.ui.state.ForgeViewModel
 import com.lrxstudio.forgeauth.ui.theme.ForgeButton
 import com.lrxstudio.forgeauth.ui.theme.ForgeButtonVariant
 import com.lrxstudio.forgeauth.ui.theme.ForgeCard
+import com.lrxstudio.forgeauth.ui.theme.ForgeDimens
 import com.lrxstudio.forgeauth.ui.theme.ForgeDialog
 import com.lrxstudio.forgeauth.ui.theme.ForgeSectionTitle
+import com.lrxstudio.forgeauth.ui.theme.ForgeSegmented
 import com.lrxstudio.forgeauth.ui.theme.ForgeSettingRow
 import com.lrxstudio.forgeauth.ui.theme.ForgeSpacing
 import com.lrxstudio.forgeauth.ui.theme.ForgeSwitch
@@ -62,7 +65,8 @@ import java.util.Locale
  *  ② 网关地址（EMAS 云函数 HTTP 触发地址，教程 §3.5）+ 连通检测
  *  ③ 云账号：注册 / 登录（[CloudAuthSheet]）、登录态、退出登录
  *  ④ 手动上传 / 手动下载（D-25：云端较旧 → 弹确认后 force 覆盖）+ 上次同步时间 + 自动拉取开关
- *  ⑤ 用户反馈开关（D-27 默认关，开启后重启生效）
+ *  ⑤ 意见反馈（C-09：云函数 sendFeedback 表单，替代 EMAS feedback SDK，
+ *     不申请任何系统权限；允许匿名、登录自动署名）
  *
  * 数据流：AppBridge.cloud（CloudDI 装配）→ EmaasSyncProvider → HttpAuthApi。
  * 账本永不明文出手机（C-06 红线；DEK 加解密在 EmaasSyncProvider 内完成）。
@@ -82,7 +86,6 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
     val email by prefs.email.collectAsState("")
     val loggedIn by prefs.loggedIn.collectAsState(false)
     val autoPull by prefs.autoPull.collectAsState(true)
-    val feedbackEnabled by prefs.feedbackEnabled.collectAsState(false)
     val lastPushAt by prefs.lastPushAt.collectAsState(0L)
     val lastPullAt by prefs.lastPullAt.collectAsState(0L)
 
@@ -95,6 +98,11 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
     var busy by remember { mutableStateOf(false) }
     var conflictAt by remember { mutableStateOf<Pair<Long, Long>?>(null) }  // cloud, local
     var toast by remember { mutableStateOf<String?>(null) }
+    // C-09 反馈表单态
+    var fbCat by remember { mutableStateOf(0) }
+    var fbContent by remember { mutableStateOf("") }
+    var fbContact by remember { mutableStateOf("") }
+    var fbBusy by remember { mutableStateOf(false) }
     LaunchedEffect(toast) { if (toast != null) { delay(2000); toast = null } }
 
     /** 同步结果 → 可读文案；Conflict 转给确认弹层 */
@@ -307,30 +315,80 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                 }
             }
 
-            // ══ ⑤ 反馈（D-27）══
+            // ══ ⑤ 意见反馈（C-09：云函数 sendFeedback，不依赖 EMAS feedback SDK）══
+            // 走网关即可用（允许匿名；已登录自动署名）。4KB/60s 限频由服务端裁决，
+            // 本端只做长度预检与按钮置灰。
+            val fbCats = listOf(
+                stringResource(R.string.cloud_fb_cat_bug),
+                stringResource(R.string.cloud_fb_cat_idea),
+                stringResource(R.string.cloud_fb_cat_other),
+            )
+            val fbCatKeys = listOf("bug", "idea", "other")   // 上送稳定键（邮件/留档不随 UI 语言变）
             ForgeSectionTitle(stringResource(R.string.cloud_section_feedback))
             ForgeCard {
-                ForgeSettingRow {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.cloud_feedback_label),
-                            fontSize = ForgeType.fs16, color = cs.text1)
-                        Text(stringResource(R.string.cloud_feedback_sub),
-                            fontSize = ForgeType.fs12, color = cs.text3)
+                Column(Modifier.fillMaxWidth().padding(ForgeSpacing.sp3)) {
+                    Text(stringResource(R.string.cloud_fb_desc),
+                        fontSize = ForgeType.fs12, color = cs.text3)
+                    Row(
+                        Modifier.padding(top = ForgeSpacing.sp2)
+                            .fillMaxWidth().height(ForgeDimens.segH),
+                        horizontalArrangement = Arrangement.spacedBy(ForgeSpacing.sp2),
+                    ) {
+                        ForgeSegmented(
+                            options = fbCats,
+                            selectedIndex = fbCat,
+                            onSelect = { fbCat = it },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
-                    ForgeSwitch(checked = feedbackEnabled, onCheckedChange = {
-                        scope.launch { prefs.setFeedbackEnabled(it) }
-                        toast = ctx.getString(R.string.cloud_toast_feedback_restart)
-                    })
-                }
-                if (feedbackEnabled) {
-                    ForgeSettingRow(onClick = {
-                        if (!EmasInit.openFeedback()) {
-                            toast = ctx.getString(R.string.cloud_feedback_unavailable)
-                        }
-                    }) {
-                        Text(stringResource(R.string.cloud_feedback_open),
-                            Modifier.weight(1f), fontSize = ForgeType.fs16, color = cs.primary)
-                    }
+                    ForgeTextField(
+                        value = fbContent,
+                        onValueChange = { if (it.length <= 4096) fbContent = it },
+                        label = stringResource(R.string.cloud_fb_content),
+                        singleLine = false,
+                        modifier = Modifier.fillMaxWidth().padding(top = ForgeSpacing.sp2),
+                    )
+                    Text(
+                        stringResource(R.string.cloud_fb_counter, fbContent.length),
+                        fontSize = ForgeType.fs12,
+                        color = if (fbContent.isBlank() || fbContent.length > 4096) cs.error else cs.text3,
+                    )
+                    ForgeTextField(
+                        value = fbContact,
+                        onValueChange = { fbContact = it },
+                        label = stringResource(R.string.cloud_fb_contact),
+                        placeholder = stringResource(R.string.cloud_fb_contact_ph),
+                        singleLine = true,
+                        keyboardType = KeyboardType.Text,
+                        modifier = Modifier.fillMaxWidth().padding(top = ForgeSpacing.sp1),
+                    )
+                    ForgeButton(
+                        text = stringResource(R.string.cloud_fb_send),
+                        onClick = {
+                            fbBusy = true
+                            scope.launch {
+                                val res = runCatching {
+                                    cloud.api.sendFeedback(
+                                        category = fbCatKeys[fbCat],
+                                        content = fbContent.trim(),
+                                        contact = fbContact.trim(),
+                                        token = prefs.tokenOnce(),
+                                    )
+                                }
+                                res.onSuccess {
+                                    fbContent = ""; fbContact = ""
+                                    toast = ctx.getString(R.string.cloud_fb_sent)
+                                }.onFailure { e ->
+                                    val code = (e as? HttpAuthApi.CloudApiException)?.code
+                                        ?: HttpAuthApi.ERR_NETWORK
+                                    toast = ctx.getString(cloudErrorRes(code))
+                                }
+                                fbBusy = false
+                            }
+                        },
+                        enabled = !fbBusy && fbContent.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().padding(top = ForgeSpacing.sp2),
+                    )
                 }
             }
 
@@ -408,6 +466,8 @@ internal fun cloudErrorRes(code: String): Int = when (code) {
     "NO_REMOTE_VAULT" -> R.string.cloud_err_noremote
     "KEY_LOST" -> R.string.cloud_err_keylost
     "PAYLOAD_TOO_LARGE" -> R.string.cloud_err_toobig
+    "FEEDBACK_TOO_FREQUENT" -> R.string.cloud_fb_err_freq
+    "CONTENT_TOO_LARGE" -> R.string.cloud_fb_err_big
     "GATEWAY_BAD", "RESPONSE_BAD" -> R.string.cloud_err_gateway
     "NETWORK" -> R.string.cloud_err_network
     "SMTP_NOT_CONFIGURED", "SMTP_FAIL" -> R.string.cloud_err_smtp

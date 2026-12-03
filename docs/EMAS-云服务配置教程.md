@@ -13,6 +13,9 @@
      `base64 -w0 /root/.dsh/attachments/v1/files/52/…/aliyun-emas-services\ \(1\).json` 的输出。
 4. 热修复用法：发版后如需免重装修 bug → EMAS 控制台「Hotfix 热修复」→ 上传基线 APK + 补丁 → 发布；App 端 SDK 已自动拉取。
    - App 侧接线在 `integration/EmasInit.kt`（反射调用，SDK 坐标见 §5 说明）；无 §1.3 的 json 时运行时自动跳过，离线包零影响。
+5. **移动用户反馈 SDK 已缓接（C-09，2026-12-03 lead 决策）**：feedback AAR 会自动并入
+   录音/相机/外置存储等权限，违背 D-22「权限清单封闭」。反馈改走云函数 `sendFeedback`
+   （见 §3.3/§3.4，App 设置 → 云服务 → 意见反馈），无需你在控制台开通反馈服务。
 
 ## 2. DirectMail 邮件推送（发验证码）
 1. 控制台搜「邮件推送 DirectMail」→ 开通（免费额度：2 万封/月一次性 + 每日限 2000 封，验证码场景绰绰有余）。
@@ -26,17 +29,21 @@
    - `users`（字段 email/passHash/salt/createdAt）
    - `vaults`（字段 uid/v1（密文 base64）/updatedAt；uid 即小写邮箱）
    - `codes`（字段 email/scene/codeHash/sentAt/expiresAt/tries —— C-08 验证码 60s 限频与校验所需，**只存哈希不存明文**）
+   - `feedbacks`（字段 k/from/contact/category/content/sentAt —— C-09 反馈留档 + 限频双用）
    权限都设「仅云函数可访问」。
 3. 云函数 → 新建函数 `auth`，粘贴仓库 `cloudfunctions/auth/index.js`（本仓库自带；完整部署说明见 `cloudfunctions/auth/README.md`）。逻辑：
    - `sendCode(email, scene)`：经 SMTP(directmail) 发 6 位验证码，60s 限频、15min 有效、错 5 次作废、一次性；
    - `register(email, code, password)`：校验验证码 → `passHash=sha256(密码+salt)` 入库 → 返回会话 token；
    - `login(email, code | password)`：验证码轨 + 密码轨双兼容 → 返回会话 token；
    - `putVault/getVault`：凭 token（HMAC(服务器密钥)，30 天过期）读写 `vaults`，服务端只见密文；
-   - `ping`：云屏「检测连通」按钮用。
+   - `ping`：云屏「检测连通」按钮用；
+   - `sendFeedback(category, content≤4KB, contact?, token?)`（C-09）：反馈经同一 SMTP 通道发到
+     管理邮箱 `MAIL_TO`；允许匿名；登录态按 token、匿名按客户端 IP 各 60s 限频；同时留档 `feedbacks` 集合。
    依赖 `nodemailer`、`@alicloud/mpserverless-node-sdk` 在函数包内一起上传（README 给 zip/CLI 两种打包方式）。
 4. 云函数「环境变量」里配：
    - `SMTP_HOST=smtpdm.aliyun.com` `SMTP_USER=发信地址` `SMTP_PASS=SMTP密码`
    - `TOKEN_SECRET=（openssl rand -hex 32 的输出）`
+   - `MAIL_TO=你的管理邮箱（如 admin@mail.你的域名）` —— C-09 反馈收信（sendFeedback 必需）
    - `SPACE_ID=服务空间ID` `SERVER_SECRET=服务空间服务端密钥（PEM 整段）`（Serverless 空间详情 → 密钥管理）
 5. 云函数 → **HTTP 触发**（或「云网关」开通 API 访问）→ 得到公网地址 `https://xxx.cn-xxx.EMSserverless…/api`。App 直接对该地址 POST JSON `{"action":"sendCode"|"register"|"login"|"putVault"|"getVault"|"ping", …}`。
 6. **App 端**：设置 → 云服务（默认关）→ 打开开关 → 填上面这个网关地址 → 即可用邮箱注册/登录，账本自动端到端加密同步（加密在手机上完成，阿里云只见密文）。
@@ -54,3 +61,5 @@
   Maven Central 无此组。启用：settings.gradle.kts 加该仓库 + app/build.gradle.kts 解两行注释（已就位）。
 - [x] EmaasSyncProvider 实现 core.SyncProvider + 认证模块（forge-cloud：data/cloud/ + integration/EmasInit.kt）
 - [x] 设置页「云服务」开关区（forge-cloud：ui/screens/cloud/CloudScreen.kt + 路由 Routes.CLOUD；入口挂接由 lead 接线）
+- [x] C-09（2026-12-03 lead 决策，forge-cloud 落地）：反馈改走云函数 `sendFeedback`
+  （§1.5 缓接说明），CloudScreen 内置反馈表单；EMAS feedback SDK 不再启用。

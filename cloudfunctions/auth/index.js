@@ -3,7 +3,8 @@
  * ForgeAuth · EMAS Serverless 云函数 `auth`（spec §9 C-06/C-08，D-24/D-25）。
  * 与 docs/EMAS-云服务配置教程.md §3 严格对齐：函数名 auth，
  * 动作 sendCode / register / login / putVault / getVault，
- * 集合 users / codes / vaults（codes 为 C-08 验证码限频所需，教程已同步）。
+ * 集合 users / codes / vaults / feedbacks（codes 为 C-08 验证码限频所需，
+ * feedbacks 为 C-09 反馈留档+限频双用；教程均已同步）。
  *
  * 安全红线（C-06）：账本内容端到端加密，服务端**永远只存 base64 密文**（v1 字段），
  * 服务端零明文、零 DEK；验证码只存哈希，密码只存 sha256(密码+salt)。
@@ -15,6 +16,7 @@
  *   SMTP_HOST=smtpdm.aliyun.com  SMTP_PORT(默认465)  SMTP_USER  SMTP_PASS
  *   TOKEN_SECRET   会话 token 的 HMAC 密钥（openssl rand -hex 32）
  *   MAIL_FROM      可选，默认 = SMTP_USER
+ *   MAIL_TO        C-09 反馈收件管理邮箱（sendFeedback 必需，如 admin@你的发信域名）
  *   SPACE_ID / SERVER_SECRET  EMAS Serverless 服务空间凭据（数据库访问用；
  *                 若控制台运行时已自动注入空间凭据可不配，缺失时报 DB_NOT_CONFIGURED）
  *   DB_ENDPOINT    可选，默认 https://mpserverless.aliyuncs.com
@@ -126,6 +128,19 @@ async function sendMail(to, code) {
   });
 }
 
+/** C-09 反馈邮件：发到管理邮箱 MAIL_TO，同 SMTP 通道；署名=登录邮箱或匿名 */
+async function sendFeedbackMail(to, category, content, who) {
+  const t = getTransport();
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER;
+  const whoLine = (who.email || '匿名') + (who.contact ? `（联系方式：${who.contact}）` : '');
+  await t.sendMail({
+    from,
+    to,
+    subject: `【ForgeAuth反馈】${category}`,
+    text: `分类：${category}\n来自：${whoLine}\n\n${content}\n`,
+  });
+}
+
 // ── 动作实现 ─────────────────────────────────────────────────────────────
 const FEEDBACK_MAX_LEN = 4096;         // C-09 内容上限 4KB
 const FEEDBACK_INTERVAL_MS = 60 * 1000; // C-09 同 token/IP 60s 限频
@@ -156,6 +171,8 @@ async function actSendFeedback(p, db, ip) {
   });
   return ok();
 }
+
+async function actSendCode(p, db) {
   const email = (p.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return fail('BAD_PARAMS', '邮箱格式不正确');
   const scene = p.scene === 'login' ? 'login' : 'register';
@@ -268,9 +285,13 @@ function parseEvent(event) {
     if (authH && !payload.token) {
       payload.token = authH.replace(/^Bearer\s+/i, '');
     }
-    return { payload, http: true };
+    // C-09：匿名反馈的限频 key 来源（FC HTTP 触发的转发头；取 x-forwarded-for 首个）
+    const xf = (ev.headers && (ev.headers['x-forwarded-for'] || ev.headers['X-Forwarded-For'])) || '';
+    const ip = String(xf).split(',')[0].trim() ||
+      (ev.requestContext && ev.requestContext.identity && ev.requestContext.identity.sourceIp) || '';
+    return { payload, http: true, ip };
   }
-  return { payload: ev || {}, http: false };
+  return { payload: ev || {}, http: false, ip: '' };
 }
 function wrapHttp(res) {
   return {
@@ -286,12 +307,12 @@ function wrapHttp(res) {
 
 // ── 入口 ────────────────────────────────────────────────────────────────
 exports.handler = async function handler(event /*, context */) {
-  const { payload, http } = parseEvent(event);
-  const result = await route(payload);
+  const { payload, http, ip } = parseEvent(event);
+  const result = await route(payload, ip);
   return http ? wrapHttp(result) : result;
 };
 
-async function route(p) {
+async function route(p, ip) {
   try {
     if (!process.env.TOKEN_SECRET) return fail('BAD_CONFIG', '环境变量 TOKEN_SECRET 未配置');
     switch (p.action) {
@@ -314,6 +335,12 @@ async function route(p) {
         if (!email) return fail('TOKEN_INVALID', '登录已失效，请重新登录');
         if (p.action === 'putVault') return await actPutVault(p, db, email);
         return await actGetVault(p, db, email);
+      }
+      case 'sendFeedback': { // C-09 反馈邮件（替代 EMAS feedback SDK，免 4 项隐私权限）
+        if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return fail('SMTP_NOT_CONFIGURED', 'SMTP 环境变量未配置（教程 §2/§3.4）');
+        const db = getDb();
+        if (!db) return fail('DB_NOT_CONFIGURED', 'SPACE_ID/SERVER_SECRET 未配置或 SDK 缺失');
+        return await actSendFeedback(p, db, ip || '');
       }
       default:
         return fail('BAD_PARAMS', '未知 action: ' + (p.action || '(空)'));

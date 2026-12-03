@@ -14,11 +14,19 @@
 | `login` | `email, code` 或 `email, password` | `{ok, token, uid}` |
 | `putVault` | `token, v1(base64 密文), updatedAt` | `{ok, updatedAt}` |
 | `getVault` | `token` | `{ok, v1, updatedAt}` / `{ok, v1:null}` |
+| `sendFeedback` | `token?(匿名可省), category, content(≤4KB), contact?` | `{ok}` |
 
 失败统一 `{ok:false, code, msg}`，code 枚举（App 映射可读文案）：
 `BAD_PARAMS / BAD_CONFIG / SMTP_NOT_CONFIGURED / SMTP_FAIL / DB_NOT_CONFIGURED /
 EMAIL_TAKEN / EMAIL_UNKNOWN / CODE_MISSING / CODE_WRONG / CODE_EXPIRED /
-CODE_TOO_FREQUENT / BAD_PASSWORD / TOKEN_INVALID / PAYLOAD_TOO_LARGE / INTERNAL`
+CODE_TOO_FREQUENT / BAD_PASSWORD / TOKEN_INVALID / PAYLOAD_TOO_LARGE /
+FEEDBACK_TOO_FREQUENT / CONTENT_TOO_LARGE / INTERNAL`
+
+C-09 `sendFeedback` 规则：内容 trim 后必填且 ≤4096 字符；限频 = 同登录 token（有效时）
+或同客户端 IP（匿名，取 x-forwarded-for）**60 秒 1 条**；SMTP 复用教程 §2 通道，
+发到 `MAIL_TO` 管理邮箱；同时在 `feedbacks` 集合留档（用户主动提交内容，明文存储，
+与账本 E2E 红线无关；集合权限仍「仅云函数可访问」）。EMAS feedback SDK 因
+录音/相机等 4 项隐私权限违背 D-22，已按 C-09 决策永久缓接。
 
 规则（D-24）：验证码 6 位、15min 有效、同邮箱 60s 限频、错 5 次作废、一次性使用；
 token = HMAC-SHA256(服务器密钥 TOKEN_SECRET)，30 天过期；密码存储
@@ -30,6 +38,8 @@ token = HMAC-SHA256(服务器密钥 TOKEN_SECRET)，30 天过期；密码存储
 - `vaults`：`uid / v1 / updatedAt`（uid 即小写邮箱）
 - `codes`：`email / scene / codeHash / sentAt / expiresAt / tries` ← **C-08 新增**（限频与验证码存放；
   验证码只存 SHA-256(pepper=TOKEN_SECRET)，不落明文）。教程 §3.2 已同步补写。
+- `feedbacks`：`k / from / contact / category / content / sentAt` ← **C-09 新增**（反馈留档 +
+  60s 限频记录双用；k=登录邮箱 或 `ip:` 前缀匿名键）。
 
 ## 环境变量（控制台 → 函数 auth → 配置 → 环境变量）
 
@@ -39,6 +49,7 @@ token = HMAC-SHA256(服务器密钥 TOKEN_SECRET)，30 天过期；密码存储
 | `SMTP_USER` | 发信地址（如 no-reply@mail.你的域名） | 教程 §2.3 |
 | `SMTP_PASS` | SMTP 密码 | 教程 §2.3 |
 | `TOKEN_SECRET` | `openssl rand -hex 32` 输出 | 本函数会话密钥 |
+| `MAIL_TO` | 反馈收信管理邮箱（如 admin@你的发信域名） | C-09 sendFeedback 必需 |
 | `SPACE_ID` | 服务空间 ID | EMAS 控制台 Serverless → 空间详情 |
 | `SERVER_SECRET` | 服务空间「服务端密钥」（含 BEGIN/END 行的 PEM 整段） | 同上 → 密钥管理 |
 | `SMTP_PORT` / `DB_ENDPOINT` / `MAIL_FROM` | 可选 | 默认 465 / mpserverless.aliyuncs.com / SMTP_USER |

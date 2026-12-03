@@ -86,6 +86,21 @@ class HttpAuthApi(private val prefs: CloudPrefs) {
         return CloudVault(v1, obj["updatedAt"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L)
     }
 
+    // ── 反馈面（C-09：替代 EMAS feedback SDK，免隐私权限）──────────────
+    /**
+     * 意见反馈 → 云函数经 DirectMail 发到管理邮箱（教程 §3.3/§3.4 MAIL_TO）。
+     * token 传 null = 匿名（服务端按 IP 限频）；登录态按 token 限频。
+     * content 服务端限 4KB（超限回 CONTENT_TOO_LARGE）。
+     */
+    suspend fun sendFeedback(category: String, content: String, contact: String, token: String?) {
+        post("sendFeedback", buildJsonObject {
+            put("category", category)
+            put("content", content)
+            if (contact.isNotBlank()) put("contact", contact)
+            if (!token.isNullOrEmpty()) put("token", token)
+        })
+    }
+
     // ── 传输 ──────────────────────────────────────────────────────────
     private suspend fun post(action: String, payload: JsonObject): JsonObject =
         withContext(Dispatchers.IO) {

@@ -77,15 +77,11 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.zxing.embedded)
-    // ── C-07 EMAS 运维 SDK（Sophix 热修复 / 移动用户反馈）──────────────────
-    // 启用两步（缺一不可，否则 :app 依赖解析失败、CI 断）：
-    //   1) settings.gradle.kts dependencyResolutionManagement.repositories 加
-    //      maven("https://maven.aliyun.com/repository/public")（lead 所有）
-    //   2) 解开下面两行注释
-    // EmasInit 用反射调 SDK：不解注释也能编（类缺失→运行时静默跳过），
-    // 离线路径与现有 CI 构建行为完全不变。热修复功能默认开（C-07 口径），
-    // 反馈开关在 CloudPrefs（默认关，D-27）。
+    // ── C-07/C-08 EMAS 运维 SDK（Sophix 热修复）───────────────────────────
+    // settings.gradle.kts 已加 maven("https://maven.aliyun.com/repository/public")
+    // （Maven Central 无 com.aliyun.ams 组）。EmasInit 反射调用，SDK 缺席静默跳过。
+    // C-09 决策：反馈 SDK 永久缓接（AAR 自动并入录音/相机等 4 项权限违背 D-22），
+    // 反馈改走云函数 auth.sendFeedback（CloudScreen ⑤ 区块 + 教程 §1.5/§3.3）。
     implementation(libs.emas.hotfix)          // C-08 D-26 热修复（免费基础版）
-    // implementation(libs.emas.feedback)    // C-09 暂缓：AAR 自动并入录音/相机等权限违背 D-22，反馈改走云函数 sendFeedback
     debugImplementation(compose.uiTooling)
 }

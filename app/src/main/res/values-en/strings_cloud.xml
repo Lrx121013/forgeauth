@@ -55,12 +55,20 @@
     <string name="cloud_conflict_body">Cloud updated %1$s, local %2$s. Continuing will overwrite the local vault with the older cloud copy. Proceed?</string>
     <string name="cloud_conflict_force">Overwrite local anyway</string>
 
-    <string name="cloud_section_feedback">User feedback</string>
-    <string name="cloud_feedback_label">EMAS mobile user feedback</string>
-    <string name="cloud_feedback_sub">Off by default; requires an app restart to take effect (SDK initializes at startup)</string>
-    <string name="cloud_toast_feedback_restart">Feedback switch changed; restart to apply</string>
-    <string name="cloud_feedback_open">Open feedback</string>
-    <string name="cloud_feedback_unavailable">Feedback unavailable: needs bundled EMAS credentials and init (see tutorial §1)</string>
+    <!-- C-09 feedback: cloud function sendFeedback (replaces EMAS feedback SDK, zero permissions) -->
+    <string name="cloud_section_feedback">Feedback</string>
+    <string name="cloud_fb_desc">Routed via the cloud function to the developer mailbox — no microphone/camera or any system permission needed. Anonymous OK; signed automatically when signed in.</string>
+    <string name="cloud_fb_cat_bug">Bug</string>
+    <string name="cloud_fb_cat_idea">Idea</string>
+    <string name="cloud_fb_cat_other">Other</string>
+    <string name="cloud_fb_content">Message</string>
+    <string name="cloud_fb_counter">%1$d / 4096</string>
+    <string name="cloud_fb_contact">Contact (optional)</string>
+    <string name="cloud_fb_contact_ph">Email or other contact</string>
+    <string name="cloud_fb_send">Send feedback</string>
+    <string name="cloud_fb_sent">Feedback delivered. Thank you!</string>
+    <string name="cloud_fb_err_freq">Too many messages; wait 60 seconds</string>
+    <string name="cloud_fb_err_big">Feedback exceeds the 4 KB limit</string>
 
     <string name="cloud_tutorial_ref">First time? Follow docs/EMAS-云服务配置教程.md to set up Aliyun Serverless + DirectMail (about 30 minutes).</string>
 
