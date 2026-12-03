@@ -24,7 +24,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.14"
+          gradle-version: "9.6.0"
 
       - name: Core unit tests (RFC 6238/4226 vectors)
         run: gradle :core:test --no-daemon

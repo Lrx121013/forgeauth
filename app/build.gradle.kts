@@ -16,7 +16,7 @@ val ksProps = Properties().apply {
 
 android {
     namespace = "com.lrxstudio.forgeauth"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.lrxstudio.forgeauth"
