@@ -48,7 +48,7 @@
 | G-02 | C-07 回扣 | INTERNET 权限新增；热修复默认开；云同步/反馈默认关且可关死；关于页文案=「核心离线+云可控」 | | | |
 | G-03 | C-08 D-24 | 邮箱注册/登录全流程可用：验证码 15min/60s 限频、错误码可读 | | | |
 | G-04 | C-08 D-25 | 登录后可上传/换设备拉取恢复，冲突提示按规则 | | | |
-| G-05 | C-08 D-26/D-27 | Sophix init 在 attachBaseContext、无 json 时优雅跳过；反馈入口受开关控制 | | | |
+| G-05 | C-08 D-26 / C-10 | Sophix init 在 attachBaseContext、无 json/无 SDK 时优雅跳过；反馈=云函数 sendFeedback 表单（网关就绪即可用，零新增权限，4KB/限频生效），EMAS 反馈 SDK 不在包内 | | | |
 | G-06 | C-06 凭据 | 仓库全文搜索无 appSecret/RSA 私钥/SMTP 密码；workflow 有 EMAS json 注入步骤 | | | |
 
 ## 未通过项处理区（S-09 填）

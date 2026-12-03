@@ -153,6 +153,10 @@
 （单任务 ≤1/3 天）
 
 ## 9 变更记录
+- C-10（2026-12-03，lead 裁决 C-09 待决点）：D-27 修订——反馈
+  **不受云同步开关门控**，网关地址就绪即可提交（同步开关只管
+  账本上/下行）；EMAS 反馈 SDK 不再列入计划。部署增量：云函数
+  环境变量 `MAIL_TO` + 控制台建 `feedbacks` 集合（见教程 §3.2/3.4）。
 - C-09（2026-12-03，lead 落地 forge-cloud 验收）：**Sophix hotfix
   3.4.2 启用**（仅 maven.aliyun.com 仓库有，settings 已加；proguard
   -dontoptimize 随之启用，D-21 体积优先可接受）；**feedback SDK
