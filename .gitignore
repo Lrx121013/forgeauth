@@ -7,3 +7,7 @@ keystore.properties
 .idea/
 *.iml
 .DS_Store
+
+# EMAS 凭据文件绝不入库（CI 用 secrets 注入）
+app/src/main/assets/aliyun-emas-services.json
+aliyun-emas-services*.json
