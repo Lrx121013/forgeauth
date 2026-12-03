@@ -341,12 +341,10 @@ fun SettingsScreen(vm: ForgeViewModel, nav: NavHostController, decoyMode: Boolea
                 ForgeSettingRow(onClick = { openDoc.launch(arrayOf("*/*")) }) {
                     SettingTexts(R.string.backup_import, R.string.backup_import_sub)
                 }
-                // O-01：同步仅占位（v1 零网络）
-                ForgeSettingRow {
-                    Column(Modifier.alpha(0.5f)) {
-                        Text(stringResource(R.string.backup_webdav), fontSize = ForgeType.fs16, color = cs.text1)
-                        Text(stringResource(R.string.backup_webdav_plan), fontSize = ForgeType.fs12, color = cs.text3)
-                    }
+                // C-12：原 WebDAV「计划中」占位兑现为 Supabase 云服务入口
+                ForgeSettingRow(onClick = { nav.navigate(Routes.CLOUD) }) {
+                    SettingTexts(R.string.cloud_title, R.string.cloud_subtitle)
+                    Text("›", color = cs.text3, fontSize = ForgeType.fs16)
                 }
             }
 
