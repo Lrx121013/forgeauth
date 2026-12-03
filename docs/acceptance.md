@@ -5,10 +5,10 @@
 
 | 编号 | 来源 | 预期（S-04 预填） | 实际（S-09 填） | 状态 | 备注 |
 |---|---|---|---|---|---|
-| A-01 | spec §2 D-03/D-04 | Kotlin+Compose；minSdk 29；CI 构建通过 | | | |
+| A-01 | spec §2 D-03/D-04 | Kotlin+Compose；minSdk 29；CI 构建通过 | run11 CI assembleRelease 成功；AGP 9.5.3/Gradle 9.6/compileSdk 37/Kotlin 2.4.20/miuix 0.9.4 全解析 | ⚠️ | CI 证据：run11 BUILD SUCCESSFUL 2m14s；minSdk 29 需真机核验 |
 | A-02 | spec §2 D-05 | zh/en 双语资源完整，布局无硬编码文案 | | | |
 | A-03 | spec §2 D-07 | 三主题即时切换不重建数据层，各含亮/暗 | | | |
-| A-04 | spec §2 D-08 | TOTP/HOTP 过 RFC 6238/4226 官方向量；Steam 7 位 base64 码正确；模板码 URL/文本/MD5 可出结果 | | | |
+| A-04 | spec §2 D-08 | TOTP/HOTP 过 RFC 6238/4226 官方向量；Steam 5 位 base64 码正确；模板码 URL/文本/MD5 可出结果 ||| C-14：Steam 位数按 core 事实 5 位|
 | A-05 | spec §2 D-09 | GA 迁移码 + Aegis/andOTP/2FAS/FreeOTP 备份导入自测通过；URI 批量导出可被 GA 识别 | | | |
 | A-06 | spec §2 D-10/D-22 | Manifest 无 INTERNET；8 项权限全部运行时懒申请 | | | |
 | A-07 | spec §2 D-11 | FLAG_SECURE 生效；剪贴板按时限清空；假 PIN 进伪装库；逐账目锁单独生物验证 | | | |
@@ -31,7 +31,7 @@
 | C-04 | 原型 v1 矩阵 #4（错误态） | 非法 Base32 行内红字且不提交 | | | |
 | C-05 | 原型 v1 矩阵 #5（锁定页） | 数字键盘+生物入口+冷却提示样例 | | | |
 | C-06 | 原型 v1 矩阵 #6（伪装库） | 仅 decoyVisible 账目、无露馅提示 | | | |
-| D-01 | spec §8 判据 1 | 干净仓库 push → Actions 产出可安装 APK（无 secrets 时 debug 兜底） | | | |
+| D-01 | spec §8 判据 1 | 干净仓库 push → Actions 产出可安装 APK（无 secrets 时 debug 兜底） | artifact ForgeAuth-release 2.0MB 已产出（debug 签名兜底，未配 keystore secrets） | ⚠️ | 正式签名需用户自建 keystore 并配 4 个 secrets |
 | D-02 | spec §8 判据 2 | core 单测全绿（RFC 向量 + 模板码用例） | | | |
 | D-03 | spec §8 判据 3 | 互操作导入导出用例通过 | | | |
 | D-04 | spec §8 判据 5 | 双轨恢复/抹除实测 | | | |
