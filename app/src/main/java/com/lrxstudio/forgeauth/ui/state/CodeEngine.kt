@@ -24,7 +24,8 @@ object DemoCodeEngine : CodeEngine {    private const val B5 = "23456789ABCDEFGH
     private const val STEAM = "23456789BCDFGHJKMNPQRTVWXY"
 
     private fun h32(s: String): Int {
-        var h = 2166136261
+        // FNV-1a 32bit：种子 2166136261 > Int.MAX → 显式取补码 Int（-2128831035），否则推断成 Long 连锁类型错
+        var h = 2166136261L.toInt()
         for (c in s) { h = h xor c.code; h *= 16777619 }
         return if (h == Int.MIN_VALUE) 0 else kotlin.math.abs(h)
     }
