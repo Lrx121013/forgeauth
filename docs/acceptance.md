@@ -44,6 +44,12 @@
 | F-04 | C-03 回扣 | widgetMode 设置项 PLAIN(默认)/MASKED；Widget 点击刷新 + 解锁后主动更新 | | | |
 | F-05 | C-04 回扣 | biometricEnabled/wizardDone 键存在；shortcuts meta-data 已声明；5 条新 strings 双语齐全 | | | |
 | F-06 | C-05 回扣 | Widget 线性进度条替代圆环已获用户复核（✅/降级需记录原话） | | | |
+| G-01 | C-06 回扣 | Supabase 痕迹全部移除（代码注释/文档），SyncProvider 由 EmaasSyncProvider 实现；vault 上传仅密文（抓包/云函数日志验证明文 secret 不出现） | | | |
+| G-02 | C-07 回扣 | INTERNET 权限新增；热修复默认开；云同步/反馈默认关且可关死；关于页文案=「核心离线+云可控」 | | | |
+| G-03 | C-08 D-24 | 邮箱注册/登录全流程可用：验证码 15min/60s 限频、错误码可读 | | | |
+| G-04 | C-08 D-25 | 登录后可上传/换设备拉取恢复，冲突提示按规则 | | | |
+| G-05 | C-08 D-26/D-27 | Sophix init 在 attachBaseContext、无 json 时优雅跳过；反馈入口受开关控制 | | | |
+| G-06 | C-06 凭据 | 仓库全文搜索无 appSecret/RSA 私钥/SMTP 密码；workflow 有 EMAS json 注入步骤 | | | |
 
 ## 未通过项处理区（S-09 填）
 - ❌ …：修复回 S-08 / 用户同意降级（原话 + C-xx）

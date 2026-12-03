@@ -63,8 +63,8 @@
 - A-12 仓库开源许可证：默认 MIT（用户未指定；不想要可去）
 
 ## 4 假设与开放项（证伪即重确认）
-- O-01 Supabase：v1 只定义 SyncProvider 接口+空实现；
-  证伪条件：用户要求 v1 实装 → 回 S-03 补同步细节
+- O-01 ~~Supabase~~ **已作废（C-06）**：v1 只定义 SyncProvider
+  接口+空实现；EMAS 方案见 §9 C-06/C-08
 - O-02 助记词恢复采用 BIP39 词表包裹主密钥；有更简方案先请示
 - O-03 小众算法 = RFC 4226 截断 + 7/8 位变体 + MD5 模板
 - O-04 keystore 由用户推仓前自建配 secrets；否则首包 debug 签名
@@ -153,6 +153,21 @@
 （单任务 ≤1/3 天）
 
 ## 9 变更记录
+- C-06（2026-12-03，用户指示「删掉 supabase 接入 emas」）：**Supabase
+  方案废弃**（O-01 作废）。云同步/邮箱认证改用 **EMAS Serverless**
+  （云函数 auth + 云数据库 users/vaults 集合）+ **DirectMail** 发
+  验证码；账本上云必须**端到端加密**（上传的就是 vault 密文，
+  服务端零明文）。凭据 JSON 不入库、CI secrets 注入。配置教程：
+  docs/EMAS-云服务配置教程.md。
+- C-07（随 C-06，用户选「混合策略」）：Manifest **新增 INTERNET
+  权限**——v1「零网络」承诺修订为「核心验证全离线；EMAS 运维
+  服务（热修复）默认开，云同步/反馈=设置页开关默认关」。关于页
+  与 README 的零网络文案同步改写（隐私声明必须准确）。
+- C-08（随 C-06，用户「只接免费档，现阶段」）：新增决策
+  **D-24** 邮箱验证码注册/登录（15min 有效、60s 限频）；
+  **D-25** 账本云端加密备份/多设备恢复（手动触发 + 登录后可自动
+  拉取，冲突以 updatedAt 新者+提示）；**D-26** Sophix 热修复集成
+  （基线=tag 构建产物）；**D-27** EMAS 移动用户反馈入口（默认关）。
 - C-04（2026-12-03，lead 验收 forge-data 偏离时放行）：SettingsStore
   增 `biometricEnabled`、`wizardDone` 两键（D-11/D-19 的必然项）；
   manifest 补 `android.app.shortcuts` meta-data 指向
