@@ -145,7 +145,7 @@ fun LockScreen(vm: ForgeViewModel, nav: NavHostController) {
                 Box(
                     Modifier
                         .size(ForgeDimens.dotSize)
-                        .graphicsLayer { shadowRadius = glow; clip = false }
+                        .graphicsLayer { shadowElevation = glow; clip = false }
                         .border(2.dp, if (filled) cs.primary else cs.outline, CircleShape)
                         .background(if (filled) cs.primary else Color.Transparent, CircleShape),
                 )
@@ -341,7 +341,7 @@ private fun BioButton(onClick: () -> Unit) {
     Box(
         Modifier
             .size(ForgeDimens.bioBtn)
-            .graphicsLayer { shadowRadius = pulse * 8f; clip = false }
+            .graphicsLayer { shadowElevation = pulse * 8f; clip = false }
             .background(cs.card, CircleShape)
             .border(1.dp, cs.outline, CircleShape)
             .clickable(onClick = onClick),

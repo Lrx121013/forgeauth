@@ -79,7 +79,7 @@
 - secret Base32 必填（手输自动大写去空格）
 - type 枚举 TOTP|HOTP|STEAM|TEMPLATE 必填
 - algorithm SHA1|SHA256|SHA512 默认 SHA1（STEAM 固定 SHA1）
-- digits 5–8 默认 6（STEAM 固定 7）
+- digits 5–8 默认 6（STEAM 固定 5，C-14 修订，原误记 7）
 - period 10–120s 默认 30
 - counter HOTP 用，步进按钮 +1
 - templateCfg type=TEMPLATE 必填（kind: url|text|md5 + pattern）
@@ -153,6 +153,11 @@
 （单任务 ≤1/3 天）
 
 ## 9 变更记录
+- C-14（2026-12-04，forge-ui 偏离备案 b 裁决）：STEAM 显示码位数
+  **修订为 5 位**——真实 Steam Guard 是 5 字符 base64 字母表
+  （23456789BCDFGHJKLMNPQRSTVWXY）；spec §5「STEAM 固定 7 位」系我
+  第 3 轮提问时的错误前提，core 实现（STEAM_CODE_LEN=5）为准，UI
+  打码/显示位数同步 5。
 - C-13（2026-12-04，用户「就让它升级」裁决）：**工具链统一升级
   替代降级凑配**——run4 失败（AGP 8.11.1/SDK36 无法容纳 miuix
   0.9.4→compose 1.12.0 传递的 SDK37/AGP9.1 依赖线）后改路线：

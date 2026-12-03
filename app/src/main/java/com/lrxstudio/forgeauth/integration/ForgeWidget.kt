@@ -10,8 +10,8 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.layout.Arrangement
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -20,7 +20,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.weight
+import androidx.glance.layout.width
 import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -42,7 +42,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * 主屏单卡 Widget（D-12 / 验收 A-13）。选中账目：第一个 pinned，其次 sortOrder 最小（未做软删过滤）。
+ * 主屏单卡 Widget（D-12 / 验收 A-13）。选中账目：第一个 pinned，其次 sortOrder 最小（过滤软删）。
  *
  * 显示规则（C-03 裁决，A-13 优先级最高）：
  *  - [GlobalLock] 锁定态 → **一律打码**（锁外永不显明文），点开进 App 认证。
@@ -54,20 +54,17 @@ import kotlinx.coroutines.launch
  *  - 账目增删 / 改置顶后想立刻反映：`ForgeWidget.updateAll(context)`。
  *  - 点击卡片 → 打开 [MainActivity]。
  *
- * ⚠ 两处已知限制（如实报备，非偷偷降级）：
- *  1) 30s 自动刷新：系统 `updatePeriodMillis` 最小 30 分钟，真 30s 需 WorkManager（未列依赖）。
- *     本实现 = 渲染时按「当前时刻」算一次码/进度 + 点击刷新 + 解锁主动刷新；
- *     两次刷新之间进度条/码不实时走动（最长停留到下次点击/解锁/系统 30min tick，此处 tick=0）。
- *  2) 倒计时用**线性进度条**代替 §7 的 20px 圆环：Glance `Canvas/drawArc` 签名在本环境无法编译验证，
- *     圆环留待后续用已验证 Canvas API 升级；剩余比例语义一致。
- *
- * 未本地编译（无 Android SDK）：Glance DSL import（尤其 .dp/.sp 归属、padding/weight 包名）按
- * glance-appwidget 1.1.1 书写，集成时若红按官方样例微调即可，业务逻辑不改。
+ * ⚠ 已知限制（登记 C-05 待用户复核）：
+ *  1) 无 30s 自动刷新：`updatePeriodMillis=0` + 不引 WorkManager。渲染时按「当前时刻」算码/进度，
+ *     两次刷新（点击、解锁、数据变更主动刷）之间不实时走动。
+ *  2) 倒计时为**线性条**非 §7 圆环：glance 1.1.1 无 Canvas 稳定路径（本环境已核 AAR 源）。
+ *  3) glance 1.1.1 RowScope 无比例 weight（仅 defaultWeight 二值展开）→ 进度条宽度由
+ *     `GlanceAppWidgetManager.getAppWidgetSizes(id)` 实际卡宽按分数换算 Dp（C-13 后 API 事实）。
  */
 class ForgeWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // init 幂等：Widget 早于 Application.onCreate 渲染的极端场景也能自举（之后单例复用）
+        // init 幂等：Widget 早于 Application.onCreate 渲染的极端场景也能自举
         val graph = runCatching { VaultDI.init(context) }.getOrNull()
 
         val account: OtpAccount? = graph?.let { g ->
@@ -82,33 +79,40 @@ class ForgeWidget : GlanceAppWidget() {
             graph?.let { runCatching { it.settings.snapshot().widgetMode }.getOrNull() }
         val locked = GlobalLock.lockedNow
 
-        provideContent { Card(account, widgetMode, locked) }
+        // 实际卡宽（渲染后减 2×12dp 内边距得内容宽）；拿不到时按 minWidth 160 兜底
+        val cardWidthDp = runCatching {
+            GlanceAppWidgetManager(context).getAppWidgetSizes(id).maxOfOrNull { it.width }
+        }.getOrNull() ?: 160.dp
+
+        provideContent { Card(account, widgetMode, locked, (cardWidthDp - 24.dp).coerceAtLeast(40.dp)) }
     }
 
     @Composable
-    private fun Card(account: OtpAccount?, widgetMode: SettingsStore.WidgetMode?, locked: Boolean) {
+    private fun Card(
+        account: OtpAccount?,
+        widgetMode: SettingsStore.WidgetMode?,
+        locked: Boolean,
+        contentWidth: androidx.compose.ui.unit.Dp,
+    ) {
         val ctx = LocalContext.current
+        val plain = !locked && widgetMode == SettingsStore.WidgetMode.PLAIN
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(ColorProvider(CARD_BG))
                 .padding(12.dp)
                 .clickable(actionStartActivity<MainActivity>()),
-            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // 顶部：账号名 + 剩余秒
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            // 顶部：账号名（defaultWeight 撑开，秒数自然靠右）
+            Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Text(
                     text = account?.let { it.issuer.ifBlank { it.label } }
                         ?: ctx.getString(R.string.app_name),
                     style = TextStyle(color = ColorProvider(COLOR_SUB), fontSize = 12.sp),
                     maxLines = 1,
-                    modifier = GlanceModifier.weight(1f),
+                    modifier = GlanceModifier.defaultWeight(),
                 )
-                if (account != null && !locked) {
+                if (account != null && plain) {
                     Text(
                         text = "${account.left()}s",
                         style = TextStyle(color = ColorProvider(COLOR_SUB), fontSize = 12.sp),
@@ -116,55 +120,62 @@ class ForgeWidget : GlanceAppWidget() {
                 }
             }
 
-            // 中部：码（明文 / 打码）
+            // 中部：码（明文 / 打码）；glance Text 无 textAlign 参数，对齐走 TextStyle
             Spacer(modifier = GlanceModifier.height(6.dp))
             val shown = when {
                 account == null -> "—"
-                locked -> mask(codeOf(account))                          // 锁定：强制打码（A-13）
-                widgetMode == SettingsStore.WidgetMode.PLAIN -> codeOf(account) // PLAIN 明文
-                else -> mask(codeOf(account))                            // MASKED
+                locked -> mask(codeOf(account))                 // 锁定：强制打码（A-13）
+                plain -> codeOf(account)                        // PLAIN 明文
+                else -> mask(codeOf(account))                   // MASKED
             }
             Text(
                 text = shown,
                 style = TextStyle(
-                    color = ColorProvider(if (locked || widgetMode != SettingsStore.WidgetMode.PLAIN) COLOR_SUB else COLOR_CODE),
+                    color = ColorProvider(if (plain) COLOR_CODE else COLOR_SUB),
                     fontSize = if (account == null) 20.sp else 26.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                 ),
-                textAlign = TextAlign.Center,
                 modifier = GlanceModifier.fillMaxWidth(),
             )
 
-            // 底部：倒计时条（未锁且 PLAIN 才画进度）；否则一行提示
+            // 底部：倒计时条（仅未锁 PLAIN）或提示行
             Spacer(modifier = GlanceModifier.height(8.dp))
-            if (account != null && !locked && widgetMode == SettingsStore.WidgetMode.PLAIN) {
-                CountdownBar(account)
+            if (account != null && plain) {
+                CountdownBar(account, contentWidth)
             } else {
                 Text(
                     text = if (account == null) ctx.getString(R.string.widget_no_account)
                            else ctx.getString(R.string.widget_locked_label),
-                    style = TextStyle(color = ColorProvider(COLOR_HINT), fontSize = 11.sp),
-                    textAlign = TextAlign.Center,
+                    style = TextStyle(
+                        color = ColorProvider(COLOR_HINT),
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                    ),
                     modifier = GlanceModifier.fillMaxWidth(),
                 )
             }
         }
     }
 
+    /** 线性倒计时条：已用段按实际分数占固定 Dp，剩余段 defaultWeight 填满（mint 高亮）。 */
     @Composable
-    private fun CountdownBar(account: OtpAccount) {
+    private fun CountdownBar(account: OtpAccount, contentWidth: androidx.compose.ui.unit.Dp) {
         val period = account.period.coerceAtLeast(1)
         val left = account.left().coerceIn(0, period)
-        val usedW = (period - left).coerceAtLeast(0)
-        val leftW = left.coerceAtLeast(0)
+        val usedFrac = ((period - left).toFloat() / period).coerceIn(0f, 1f)
         Row(modifier = GlanceModifier.fillMaxWidth().height(3.dp)) {
             Box(
-                modifier = GlanceModifier.weight((usedW + 1).toFloat())
+                modifier = GlanceModifier
+                    .width(contentWidth * usedFrac)
+                    .height(3.dp)
                     .background(ColorProvider(COLOR_TRACK)),
             ) {}
             Box(
-                modifier = GlanceModifier.weight((leftW + 1).toFloat())
+                modifier = GlanceModifier
+                    .defaultWeight()
+                    .height(3.dp)
                     .background(ColorProvider(COLOR_MINT)),
             ) {}
         }
@@ -194,18 +205,14 @@ class ForgeWidget : GlanceAppWidget() {
         private val COLOR_TRACK = Color(0xFF22303F)
         private val COLOR_MINT = Color(0xFF34E0C8)
 
-        /** 主动刷新所有 Widget 实例（解锁 / 数据变更后调用）。非挂起，内部起协程。 */
+        /**
+         * 主动刷新所有 Widget 实例（解锁 / 数据变更后调用）。
+         * glance 1.1.1 官方路径：`GlanceAppWidget.updateAll(context)` 顶层扩展（内部逐 id update）。
+         * 非挂起包装：内部起协程，调用点（如 GlobalLock.unlock）无需 suspend。
+         */
         fun updateAll(context: Context) {
             val app = context.applicationContext
-            scope.launch {
-                runCatching {
-                    val manager = GlanceAppWidgetManager(app)
-                    val ids = manager.getGlanceIds(ForgeWidget::class.java)
-                    if (ids.isEmpty()) return@runCatching
-                    val widget = ForgeWidget()
-                    ids.forEach { manager.updateAppWidget(it, widget) }
-                }
-            }
+            scope.launch { runCatching { ForgeWidget().updateAll(app) } }
         }
     }
 }

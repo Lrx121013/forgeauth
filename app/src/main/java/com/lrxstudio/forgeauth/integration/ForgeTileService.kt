@@ -43,8 +43,8 @@ class ForgeTileService : TileService() {
         runCatching { startActivityAndCollapse(pi) }
             .onFailure {
                 // 个别 ROM 可能限制后台拉起；锁标记已置位，用户下次进 App 即锁屏。
-                // 兜底：至少把 App 唤到前台（不带 deep link 也行，靠 GlobalLock 生效）。
-                runCatching { startActivitySafely(pi) }
+                // 兜底：直接带 NEW_TASK 的 Intent 唤起（intent 已含该 flag）。
+                runCatching { startActivity(intent) }
             }
         // 3) 刷新磁贴
         refreshTile()
@@ -56,11 +56,6 @@ class ForgeTileService : TileService() {
         tile.state = if (GlobalLock.lockedNow) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.tile_lock_now)
         tile.updateTile()
-    }
-
-    @Suppress("DEPRECATION")
-    private fun startActivitySafely(pi: PendingIntent) {
-        startActivity(pi.intent ?: Intent())
     }
 
     private companion object {

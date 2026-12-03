@@ -83,7 +83,9 @@ fun HomeScreen(vm: ForgeViewModel, nav: NavHostController) {
     val epoch by vm.epochSec.collectAsState()
 
     var fabMenu by remember { mutableStateOf(false) }
-    // 批量导出 SAF（§5：ACTION_CREATE_DOCUMENT，无存储权限）
+    var copyToast by remember { mutableStateOf<String?>(null) }
+    var groupSheetFor by remember { mutableStateOf<Set<String>?>(null) }
+    // 批量导出 SAF（§5：ACTION_CREATE_DOCUMENT，无存储权限；声明序：copyToast 在前）
     val createDoc = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain"),
     ) { uri ->
@@ -94,8 +96,6 @@ fun HomeScreen(vm: ForgeViewModel, nav: NavHostController) {
         }
         vm.pendingExport = null
     }
-    var copyToast by remember { mutableStateOf<String?>(null) }
-    var groupSheetFor by remember { mutableStateOf<Set<String>?>(null) }
 
     // toast 事件流（复制成功等）
     LaunchedEffect(Unit) {

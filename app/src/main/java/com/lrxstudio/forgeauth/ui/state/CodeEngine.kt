@@ -35,7 +35,7 @@ object DemoCodeEngine : CodeEngine {    private const val B5 = "23456789ABCDEFGH
             OtpType.HOTP -> pad(h32(account.secret + ":" + account.counter) % pow10(account.digits), account.digits)
             OtpType.STEAM -> {
                 var x = h32(account.secret + ":" + (epochSec / period))
-                buildString(7) { repeat(7) { append(STEAM[(x % STEAM.length).let { if (it < 0) it + STEAM.length else it }]); x = (x / STEAM.length).let { if (it < 0) -it else it } } }
+                buildString(5) { repeat(5) { append(STEAM[(x % STEAM.length).let { if (it < 0) it + STEAM.length else it }]); x = (x / STEAM.length).let { if (it < 0) -it else it } } }
             }
             OtpType.TEMPLATE -> {
                 val code = pad(h32(account.secret + ":" + (epochSec / period)) % pow10(account.digits), account.digits)
@@ -74,7 +74,7 @@ object DemoCodeEngine : CodeEngine {    private const val B5 = "23456789ABCDEFGH
 /**
  * 真实引擎（对接 pass）：分发 core.Otp（RFC 6238/4226 + Steam + Template，forge-core 实现）。
  * core.currentCode 对非法 period 会 require 抛出 → runCatching 兜底为空码（行显示 ••• 占位）。
- * 注意：core STEAM 输出 5 字符（STEAM_CODE_LEN=5），与 spec §5「STEAM 固定 7 位」冲突——已报 lead（R-11）。
+ * C-14 裁决：真实 Steam Guard 为 5 位 base64 字母码，core STEAM_CODE_LEN=5 为准；spec 旧「7 位」作废。
  */
 object CoreCodeEngine : CodeEngine {
     override fun codeFor(account: OtpAccount, epochSec: Long): String =
@@ -95,14 +95,14 @@ object CoreCodeEngine : CodeEngine {
     }
 }
 
-/** 展示格式化：6/8 位 → 3-3/4-4 分组，STEAM → 3+4（原型 fmt() 一致） */
+/** 展示格式化：6/8 位 → 3-3/4-4 分组；STEAM=5 位原样不分组（C-14，核心为 5 字符字母码） */
 fun formatCode(raw: String, type: OtpType): String = when {
-    type == OtpType.STEAM && raw.length == 7 -> raw.substring(0, 3) + " " + raw.substring(3)
+    type == OtpType.STEAM -> raw
     raw.length == 8 -> raw.substring(0, 4) + " " + raw.substring(4)
     raw.length >= 4 -> raw.substring(0, raw.length / 2) + " " + raw.substring(raw.length / 2)
     else -> raw
 }
 
-/** 打码字符串（maskCodes 开启时展示；长度与码一致，STEAM 7 位） */
+/** 打码字符串（maskCodes 开启时展示；长度与码一致，STEAM=5 位 C-14） */
 fun maskCode(account: OtpAccount): String =
-    "•".repeat(if (account.type == OtpType.STEAM) 7 else account.digits.coerceIn(5, 8))
+    "•".repeat(if (account.type == OtpType.STEAM) 5 else account.digits.coerceIn(5, 8))

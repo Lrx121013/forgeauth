@@ -264,9 +264,9 @@ fun AddScreen(
                     ) { i ->
                         val nt = OtpType.entries[i]
                         type = nt
-                        // STEAM 自动锁 7 位 + SHA1（spec §5）
+                        // STEAM 自动锁 5 位 + SHA1（C-14：真实 Steam Guard 5 位字母码）
                         if (nt == OtpType.STEAM) {
-                            digits = 7
+                            digits = 5
                             algorithm = OtpAlgorithm.SHA1
                         }
                     }
@@ -382,7 +382,7 @@ fun AddScreen(
                                 id = editId ?: java.util.UUID.randomUUID().toString(),
                                 label = label.trim(), issuer = issuer.trim(), secret = secretClean,
                                 type = type, algorithm = algorithm,
-                                digits = if (type == OtpType.STEAM) 7 else digits,
+                                digits = if (type == OtpType.STEAM) 5 else digits, // C-14
                                 period = period, counter = counter,
                                 icon = icon.ifBlank { "🔑" }, color = color,
                                 template = if (type == OtpType.TEMPLATE)

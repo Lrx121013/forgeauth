@@ -156,10 +156,11 @@ class PinLock(
     suspend fun setRealPin(pin: String) {
         val salt = Crypto.random(SALT_LEN)
         val hash = pbkdf2(pin, salt)
-        state.realSalt = salt.encodeBase64(); state.realHash = hash.encodeBase64()
+        val saltB64 = salt.encodeBase64(); val hashB64 = hash.encodeBase64()
+        state.realSalt = saltB64; state.realHash = hashB64
         store.edit {
-            it[Keys.REAL_SALT] = state.realSalt
-            it[Keys.REAL_HASH] = state.realHash
+            it[Keys.REAL_SALT] = saltB64
+            it[Keys.REAL_HASH] = hashB64
             it[Keys.FAIL_COUNT] = 0; it[Keys.COOLDOWN_UNTIL] = 0L
         }
         state.failCount = 0; state.cooldownUntil = 0L
@@ -168,8 +169,9 @@ class PinLock(
     suspend fun setFakePin(pin: String) {
         val salt = Crypto.random(SALT_LEN)
         val hash = pbkdf2(pin, salt)
-        state.fakeSalt = salt.encodeBase64(); state.fakeHash = hash.encodeBase64()
-        store.edit { it[Keys.FAKE_SALT] = state.fakeSalt; it[Keys.FAKE_HASH] = state.fakeHash }
+        val saltB64 = salt.encodeBase64(); val hashB64 = hash.encodeBase64()
+        state.fakeSalt = saltB64; state.fakeHash = hashB64
+        store.edit { it[Keys.FAKE_SALT] = saltB64; it[Keys.FAKE_HASH] = hashB64 }
     }
 
     suspend fun clearFakePin() {

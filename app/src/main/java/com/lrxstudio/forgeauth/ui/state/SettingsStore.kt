@@ -1,15 +1,10 @@
 package com.lrxstudio.forgeauth.ui.state
 
-import com.lrxstudio.forgeauth.data.SettingsStore as DataSettingsStore
 import com.lrxstudio.forgeauth.ui.theme.ForgeAppearance
 import com.lrxstudio.forgeauth.ui.theme.ModeKind
 import com.lrxstudio.forgeauth.ui.theme.MotionKind
 import com.lrxstudio.forgeauth.ui.theme.ThemeKind
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 
 /**
  * UI → data 设置契约（spec A-10）。
@@ -51,108 +46,7 @@ data class SecuritySettings(
 )
 
 /**
- * 委托实现：combine data.SettingsStore 的类型安全 Flow → UI 状态。
- * scope 由 AppBridge 装配时传入（进程级）。
- */
-class DataBackedSettingsStore(
-    private val d: DataSettingsStore,
-    scope: CoroutineScope,
-) : SettingsStore {
-
-    override val appearance: StateFlow<ForgeAppearance> = combine(
-        d.themeKind, d.darkMode, d.accent, d.animLevel,
-    ) { theme, mode, accent, anim ->
-        ForgeAppearance(
-            themeKind = when (theme) {
-                DataSettingsStore.ThemeKind.MATERIAL -> ThemeKind.MATERIAL
-                DataSettingsStore.ThemeKind.MUIX -> ThemeKind.MUIX
-                DataSettingsStore.ThemeKind.LUMEN -> ThemeKind.LUMEN
-            },
-            mode = when (mode) {
-                DataSettingsStore.DarkMode.SYSTEM -> ModeKind.AUTO
-                DataSettingsStore.DarkMode.LIGHT -> ModeKind.LIGHT
-                DataSettingsStore.DarkMode.DARK -> ModeKind.DARK
-            },
-            accentHex = accent.ifEmpty { null },
-            motion = when (anim) {
-                DataSettingsStore.AnimLevel.OFF -> MotionKind.OFF
-                DataSettingsStore.AnimLevel.LIGHT -> MotionKind.LOW
-                DataSettingsStore.AnimLevel.FULL -> MotionKind.ON
-            },
-        )
-    }.stateIn(scope, SharingStarted.Eagerly, ForgeAppearance())
-
-    override val security: StateFlow<SecuritySettings> = combine(
-        d.maskCodes, d.revealOnTap, d.autoCopy, d.clipboardTimeout,
-        d.flagSecureEnabled, d.biometricEnabled, d.wizardDone, d.langOverride,
-    ) { mask, reveal, copy, clip, secure, bio, wizard, lang ->
-        SecuritySettings(
-            maskCodes = mask,
-            revealOnTap = reveal,
-            autoCopy = copy,
-            clipboardClearSec = clip.seconds,
-            blockScreenshots = secure,
-            biometricEnabled = bio,
-            wizardDone = wizard,
-            languageTag = lang.ifEmpty { null },
-            mnemonicEnabled = d.snapshot().pinMode == DataSettingsStore.PinMode.MNEMONIC,
-            decoyEnabled = d.snapshot().decoyEnabled,
-            perAccountLockDefault = d.snapshot().perAccountLockDefault,
-        )
-    }.stateIn(scope, SharingStarted.Eagerly, SecuritySettings())
-
-    override suspend fun setAppearance(a: ForgeAppearance) {
-        d.setThemeKind(
-            when (a.themeKind) {
-                ThemeKind.MATERIAL -> DataSettingsStore.ThemeKind.MATERIAL
-                ThemeKind.MUIX -> DataSettingsStore.ThemeKind.MUIX
-                ThemeKind.LUMEN -> DataSettingsStore.ThemeKind.LUMEN
-            },
-        )
-        d.setDarkMode(
-            when (a.mode) {
-                ModeKind.AUTO -> DataSettingsStore.DarkMode.SYSTEM
-                ModeKind.LIGHT -> DataSettingsStore.DarkMode.LIGHT
-                ModeKind.DARK -> DataSettingsStore.DarkMode.DARK
-            },
-        )
-        d.setAccent(a.accentHex ?: "")
-        d.setAnimLevel(
-            when (a.motion) {
-                MotionKind.OFF -> DataSettingsStore.AnimLevel.OFF
-                MotionKind.LOW -> DataSettingsStore.AnimLevel.LIGHT
-                MotionKind.ON, MotionKind.HIGH -> DataSettingsStore.AnimLevel.FULL // 待裁决：4→3 档映射
-            },
-        )
-    }
-
-    /**
-     * 全量写回（UI 侧 copy() 后整包提交；逐项 diff 写入避免漏项）。
-     * 注意：pinMode 的读写走独立 setter（setPinMode），不在此面。
-     */
-    override suspend fun setSecurity(s: SecuritySettings) {
-        d.setMaskCodes(s.maskCodes)
-        d.setRevealOnTap(s.revealOnTap)
-        d.setAutoCopy(s.autoCopy)
-        d.setClipboardTimeout(DataSettingsStore.ClipboardTimeout.fromSeconds(s.clipboardClearSec))
-        d.setFlagSecureEnabled(s.blockScreenshots)
-        d.setBiometricEnabled(s.biometricEnabled)
-        d.setWizardDone(s.wizardDone)
-        d.setLangOverride(s.languageTag ?: "")
-        d.setDecoyEnabled(s.decoyEnabled)
-        d.setPerAccountLockDefault(s.perAccountLockDefault)
-    }
-
-    /** D-17 双轨切换专用 */
-    suspend fun setMnemonicTrack(enabled: Boolean) =
-        d.setPinMode(
-            if (enabled) DataSettingsStore.PinMode.MNEMONIC
-            else DataSettingsStore.PinMode.RESET_WIPE,
-        )
-}
-
-/**
- * 开发期内存实现（FakeBridgeProvider / UI 预览用；生产走 DataBackedSettingsStore）。
+ * 开发期内存实现（UI 预览/测试用；生产 = DataSettingsBridge）。
  */
 class InMemorySettingsStore(initialAppearance: ForgeAppearance = ForgeAppearance()) : SettingsStore {
     private val _appearance = kotlinx.coroutines.flow.MutableStateFlow(initialAppearance)
