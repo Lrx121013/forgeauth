@@ -42,10 +42,11 @@ object DemoCodeEngine : CodeEngine {    private const val B5 = "23456789ABCDEFGH
             }
             OtpType.TEMPLATE -> {
                 val code = pad(h32(account.secret + ":" + (epochSec / period)) % pow10(account.digits), account.digits)
-                when (account.template?.kind) {
-                    TemplateKind.URL -> account.template.pattern.replace("{code}", code).replace("{otp}", code)
+                val tpl = account.template // 跨模块属性不可 smart cast，取本地
+                when (tpl?.kind) {
+                    TemplateKind.URL -> tpl.pattern.replace("{code}", code).replace("{otp}", code)
                         .replace("{time}", epochSec.toString())
-                    TemplateKind.TEXT -> account.template.pattern.replace("{code}", code)
+                    TemplateKind.TEXT -> tpl.pattern.replace("{code}", code)
                     TemplateKind.MD5 -> code // 真实 MD5 摘要在 core（O-03），此处占位
                     null -> code
                 }

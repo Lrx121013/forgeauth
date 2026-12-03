@@ -162,13 +162,14 @@ private fun StepLanguage(vm: ForgeViewModel) {
             "zh" -> 1
             else -> 2
         }
+        val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
         ForgeSegmented(
             options = opts,
             selectedIndex = idx,
             onSelect = { i ->
-                vm.updateSecurity { it.copy(languageTag = when (i) { 0 -> null; 1 -> "zh"; else -> "en" }) }
-                // 语言即时生效需重建 Activity 上下文
-                (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.recreate()
+                vm.updateSecurity { cur -> cur.copy(languageTag = when (i) { 0 -> null; 1 -> "zh"; else -> "en" }) }
+                // 语言即时生效需重建 Activity 上下文（attachBaseContext 重走）
+                act?.recreate()
             },
         )
     }
@@ -449,7 +450,8 @@ private fun ImportRow(title: String, sub: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(ForgeDimens.rowH)
             .clip(forgeCardShape())
-            .background(forgeColors.card)
+            .background(forgeColors.card),
+        onClick = onClick,
     ) { _ ->
         Row(Modifier.fillMaxSize().padding(horizontal = ForgeSpacing.sp3), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

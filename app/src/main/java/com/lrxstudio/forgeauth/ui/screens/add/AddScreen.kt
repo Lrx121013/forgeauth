@@ -67,6 +67,7 @@ import com.lrxstudio.forgeauth.ui.theme.forgeCardShape
 import com.lrxstudio.forgeauth.ui.theme.forgeColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 添加/编辑账户（D-08/D-09；原型 #scr-add）。
@@ -217,7 +218,6 @@ fun AddScreen(
                 ScanPlaceholder(
                     onPick = {
                         val opts = ScanOptions().apply {
-                            setDesiredBeamWidth(0.85f)
                             setBeepEnabled(false)
                             setOrientationLocked(false)
                             setPrompt(ctx.getString(R.string.add_scan_prompt))

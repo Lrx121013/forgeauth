@@ -1,6 +1,5 @@
 package com.lrxstudio.forgeauth.ui.screens.lock
 
-import androidx.activity.ComponentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.core.RepeatMode
@@ -76,7 +75,8 @@ import java.util.Locale
 fun LockScreen(vm: ForgeViewModel, nav: NavHostController) {
     val cs = forgeColors
     val ctx = LocalContext.current
-    val activity = ctx as? ComponentActivity
+    // BiometricPrompt 构造要求 FragmentActivity（MainActivity 已改为继承之）
+    val activity = ctx as? androidx.fragment.app.FragmentActivity
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val security by vm.security.collectAsState()
     val lockUi by vm.lockUi.collectAsState()
@@ -336,7 +336,7 @@ private fun KeyboardPad(
 @Composable
 private fun BioButton(onClick: () -> Unit) {
     val cs = forgeColors
-    val pulse by LumenSkin.breathPulse()
+    val pulse = LumenSkin.breathPulse()
     Box(
         Modifier
             .size(ForgeDimens.bioBtn)

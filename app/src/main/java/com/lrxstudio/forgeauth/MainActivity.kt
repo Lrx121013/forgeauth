@@ -3,11 +3,13 @@ package com.lrxstudio.forgeauth
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lrxstudio.forgeauth.integration.ShortcutHandler
 import com.lrxstudio.forgeauth.ui.nav.ForgeNavHost
@@ -24,7 +26,8 @@ import java.util.Locale
  * - otpauth:// VIEW / SEND text/plain → IntegrationHooks.extractOtpauth → 添加页预填
  * - FLAG_SECURE → integration.Dlp（onCreate/onResume 双挂）
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() { // FragmentActivity：androidx.biometric 要求
+
 
     /** 快照状态：NavHost 依赖它做解锁后的延迟路由 */
     private var pendingOtpauth by mutableStateOf<String?>(null)

@@ -255,6 +255,10 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleReveal(id: String) = _home.update { it.copy(revealed = it.revealed.toggleIn(id)) }
 
+    /** 集合成员切换（显形/勾选共用） */
+    private fun Set<String>.toggleIn(id: String) =
+        if (id in this) minus(id) else plus(id)
+
     fun toggleSelect(id: String) = _home.update {
         val sel = it.selected.toggleIn(id)
         it.copy(selected = sel)

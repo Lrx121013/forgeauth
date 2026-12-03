@@ -215,14 +215,15 @@ fun CountdownRing(progress: Float, warn: Boolean, modifier: Modifier = Modifier)
         animationSpec = tween(if (m.enabled) 1000 else 0),
         label = "ringSweep",
     )
-    val breath by LumenSkin.breathPulse()
+    val breath = LumenSkin.breathPulse()
+    val isLumen = forgeKind == ThemeKind.LUMEN
+    val motionOn = forgeMotion.enabled
     Box(
         modifier
             .size(ForgeDimens.ringD)
             .graphicsLayer {
                 // Lumen 呼吸：drop-shadow 等效透明度脉动（关动效恒 1）
-                if (forgeKind == ThemeKind.LUMEN && forgeMotion.enabled)
-                    alpha = 0.72f + 0.28f * breath
+                if (isLumen && motionOn) alpha = 0.72f + 0.28f * breath
             },
     ) {
         Canvas(Modifier.fillMaxSize()) {

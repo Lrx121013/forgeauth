@@ -265,7 +265,9 @@ fun SettingsScreen(vm: ForgeViewModel, nav: NavHostController, decoyMode: Boolea
                     ForgeSegmented(
                         options = secs.map { if (it == 0) stringResource(R.string.clip_off) else "$it" },
                         selectedIndex = secs.indexOf(security.clipboardClearSec).coerceAtLeast(0),
-                        onSelect = { vm.updateSecurity { it.copy(clipboardClearSec = secs[it]) } },
+                        onSelect = { i ->
+                            vm.updateSecurity { cur -> cur.copy(clipboardClearSec = secs[i]) }
+                        },
                         modifier = Modifier.size(width = 150.dp, height = ForgeDimens.segH),
                     )
                 }
@@ -651,7 +653,7 @@ fun SettingsScreen(vm: ForgeViewModel, nav: NavHostController, decoyMode: Boolea
 }
 
 @Composable
-private fun SettingTexts(titleRes: Int, subRes: Int) {
+private fun androidx.compose.foundation.layout.RowScope.SettingTexts(titleRes: Int, subRes: Int) {
     val cs = forgeColors
     Column(Modifier.weight(1f)) {
         Text(stringResource(titleRes), fontSize = ForgeType.fs16, color = cs.text1)

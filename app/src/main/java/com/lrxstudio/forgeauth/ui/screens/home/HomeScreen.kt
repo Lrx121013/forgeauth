@@ -83,6 +83,17 @@ fun HomeScreen(vm: ForgeViewModel, nav: NavHostController) {
     val epoch by vm.epochSec.collectAsState()
 
     var fabMenu by remember { mutableStateOf(false) }
+    // 批量导出 SAF（§5：ACTION_CREATE_DOCUMENT，无存储权限）
+    val createDoc = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri != null) vm.pendingExport?.let { bytes ->
+            runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } }
+                .onSuccess { copyToast = ctx.getString(R.string.backup_done) }
+                .onFailure { copyToast = ctx.getString(R.string.backup_failed) }
+        }
+        vm.pendingExport = null
+    }
     var copyToast by remember { mutableStateOf<String?>(null) }
     var groupSheetFor by remember { mutableStateOf<Set<String>?>(null) }
 
@@ -91,9 +102,7 @@ fun HomeScreen(vm: ForgeViewModel, nav: NavHostController) {
         vm.events.collect { e ->
             when (e) {
                 UiEvent.Copied -> copyToast = ctx.getString(R.string.home_toast_copied)
-                is UiEvent.Toast -> copyToast = ctx.getString(
-                    ctx.resources.getIdentifier(e.resKey, "string", ctx.packageName),
-                )
+                is UiEvent.Message -> copyToast = e.text
             }
         }
     }
@@ -198,7 +207,12 @@ fun HomeScreen(vm: ForgeViewModel, nav: NavHostController) {
                 onDelete = { vm.softDelete(home.selected) },
                 onMove = { groupSheetFor = home.selected },
                 onLock = { vm.setAccountLock(home.selected, true) },
-                onExport = { vm.exportSelected(home.selected) },
+                onExport = {
+                    vm.exportSelected(home.selected) { bytes ->
+                        vm.pendingExport = bytes
+                        createDoc.launch("forgeauth-selected-uris.txt")
+                    }
+                },
                 onEdit = { nav.navigate(Routes.add(editId = home.selected.first())) },
             )
         }

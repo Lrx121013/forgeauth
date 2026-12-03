@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * ForgeXxx 组件层 —— 页面只写语义组件，三皮肤各一套实现（任务书要求）。
@@ -116,7 +118,7 @@ fun ForgePressable(
                     Modifier.border(1.dp, cs.primary.copy(alpha = 0.6f), forgeCardShape())
                 else Modifier
             )
-            .clickable(
+            .combinedClickable(
                 enabled = enabled,
                 interactionSource = src,
                 indication = null,
@@ -349,7 +351,7 @@ fun ForgeTextField(
 // ────────────────── 开关 ──────────────────
 
 @Composable
-fun ForgeSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun ForgeSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange: (Boolean) -> Unit) {
     val cs = forgeColors
     when (forgeKind) {
         ThemeKind.MATERIAL -> Switch(
@@ -423,7 +425,7 @@ fun ForgeSegmented(
                 Modifier
                     .weight(1f)
                     .height(ForgeDimens.segH - 4.dp)
-                    .clip(RoundedCornerShape((forgeRadius.card.value - 2).coerceAtLeast(4).dp))
+                    .clip(RoundedCornerShape((forgeRadius.card.value - 2).coerceAtLeast(4f).dp))
                     .background(if (sel) cs.primary else Color.Transparent)
                     // 外层热区 ≥44
                     .clickable { onSelect(i) }
