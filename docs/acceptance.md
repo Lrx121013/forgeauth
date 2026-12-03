@@ -55,6 +55,13 @@
 - ❌ …：修复回 S-08 / 用户同意降级（原话 + C-xx）
 - ⚠️ …：原因 + 影响面（禁写「不影响」）
 
+## 附录 · 真机冒烟清单（forge-data 域，报障请带序号+ROM 型号）
+- ① Widget：a) 锁定态必显打码（A-13，任何 widgetMode）；b) 解锁回 App 后卡面自动变明文/更新——Glance 经 RemoteViews 渲染，MIUI/HyperOS launcher 为重点观察；c) 首次添加 getAppWidgetSizes 可能返空已按 160dp 兜底，观察进度条满格异常。
+- ② 磁贴：点击必锁（GlobalLock 持久化，杀进程冷启动仍锁）；回桌面磁贴应显 ACTIVE；个别 ROM 限制后台拉起 Activity——锁生效但 App 不弹属 ROM 行为非 bug（runCatching 已兜底）。
+- ③ PIN 冷却：错 5 次起 30s、逐轮翻倍，10 次后仅重置；冷却中杀进程重进仍在冷却（同步落盘验证点）；PIN 校验 0.2–0.5s（600k 迭代），必须非主线程（ANR 防线）。
+- ④ 剪贴板自毁：33+ 未授通知权限时服务照常清理；被其他 App 覆盖剪贴板时不误清（所有权语义）；34+ specialUse 分支已处理。
+- ⑤ Keystore：无 StrongBox 自动回落；清数据/换机旧 W-ks 不可解 → 助记词恢复或重置抹除，VaultKeyLostException 属预期。
+
 ## 归档清单（S-10）
 [ ] 摘要 v1 [ ] 目标文档 v1 [ ] 检验文档 v1（填写完成版）
 [ ] 原型 v1（历史版本留档） [ ] C-xx 变更记录

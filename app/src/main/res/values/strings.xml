@@ -2,7 +2,7 @@
 <resources>
     <!-- lead 占位（保留） -->
     <string name="app_name" translatable="false">ForgeAuth</string>
-    <string name="tile_lock_now">立即锁定</string>
+    <string name="tile_lock_now">锁定保险库</string>
     <string name="shortcut_scan">扫码添加</string>
     <string name="shortcut_search">搜索账户</string>
     <string name="shortcut_lock">立即锁定</string>
