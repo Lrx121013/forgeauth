@@ -65,6 +65,7 @@ object Otp {
         require(digits in 5..8) { "digits 必须为 5–8，实际 $digits" }
         require(counter >= 0) { "counter 不能为负，实际 $counter" }
         val key = Base32.decode(secret)
+        require(key.isNotEmpty()) { "密钥不能为空（spec §5 secret 必填）" }
         val msg = ByteArray(8) { i -> (counter ushr (56 - 8 * i) and 0xFF).toByte() }
         val hash = hmac(algorithm, key, msg)
         val off = hash[hash.size - 1].toInt() and 0x0F

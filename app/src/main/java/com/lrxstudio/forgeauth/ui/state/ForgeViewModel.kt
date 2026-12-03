@@ -13,6 +13,7 @@ import com.lrxstudio.forgeauth.core.PinOutcome
 import com.lrxstudio.forgeauth.core.VaultData
 import com.lrxstudio.forgeauth.core.VaultGroup
 import com.lrxstudio.forgeauth.ui.theme.ForgeAppearance
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,8 +22,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 一次性 UI 事件（toast 等） */
 sealed interface UiEvent {
@@ -61,7 +64,14 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
     val settings get() = AppBridge.settings
 
     val appearance: StateFlow<ForgeAppearance> = settings.appearance
-    val security: StateFlow<SecuritySettings> = settings.security
+
+    /** PinLock.hasAnyPin() 派生态（root 路由用；settings 无此键，data 裁决） */
+    private val _pinConfigured = MutableStateFlow(false)
+
+    val security: StateFlow<SecuritySettings> =
+        kotlinx.coroutines.flow.combine(settings.security, _pinConfigured) { s, p ->
+            s.copy(pinConfigured = p)
+        }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, SecuritySettings())
 
     /** 秒级时钟（驱动倒计时环/码刷新；1s/拍，页面用 epochSec） */
     private val _epochSec = MutableStateFlow(System.currentTimeMillis() / 1000)
@@ -93,6 +103,12 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
                 delay(1000)
             }
         }
+        // 全局锁态与 integration.GlobalLock 同源（磁贴/Widget 改态即时反映，裁决②）
+        viewModelScope.launch {
+            IntegrationHooks.globalLock().isLocked.collect { lockedNow ->
+                _session.update { it.copy(locked = lockedNow) }
+            }
+        }
         // 订阅仓库快照 → 派生主屏/回收站/统计
         viewModelScope.launch {
             repo.observe().collect { data ->
@@ -113,16 +129,28 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
+        viewModelScope.launch { refreshPinConfigured() }
+    }
+
+    /** PIN 已设标记（root 路由：未设→向导） */
+    suspend fun refreshPinConfigured() {
+        _pinConfigured.value = runCatching { AppBridge.pin.hasAnyPin() }.getOrDefault(false)
     }
 
     // ── 路由 ──
 
     fun finishWizard() = viewModelScope.launch {
-        settings.setSecurity(security.value.copy(wizardDone = true, pinConfigured = true))
-        _session.update { it.copy(wizardDone = true, locked = true) }
+        settings.setSecurity(security.value.copy(wizardDone = true))
+        _session.update { it.copy(wizardDone = true) }
+        refreshPinConfigured()
     }
 
+    /**
+     * 解锁成功：GlobalLock.unlock 已内聚刷 Widget（裁决②，UI 只管调）。
+     * decoyMode 仅会话态，不落盘——伪装视图与真库无视觉差异（D-18）。
+     */
     fun onUnlocked(mode: PinMode) {
+        IntegrationHooks.globalLock().unlock(getApplication())
         _session.update {
             it.copy(locked = false, decoyMode = mode == PinMode.DECOY)
         }
@@ -140,32 +168,78 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun lock() = _session.update { it.copy(locked = true, decoyMode = false) }
+    fun lock() {
+        IntegrationHooks.globalLock().lock()
+        _session.update { it.copy(locked = true, decoyMode = false) }
+    }
 
     // ── 锁屏动作（规则全在 LockPolicy，UI 不内嵌数值 spec 约束） ──
 
-    fun submitPin(pin: String): PinOutcome {
-        val out = lockPolicy.verifyPin(pin)
-        lockUi.value = LockUiState(
-            outcome = out.mode,
-            failCount = out.failCount,
-            cooldownMs = out.cooldownMs,
-            resetForced = lockPolicy.isResetAllowed(),
-        )
-        if (out.mode == PinMode.VAULT || out.mode == PinMode.DECOY) onUnlocked(out.mode)
-        return out
-    }
+    /**
+     * 硬约束（裁决②）：PinLock.verifyPin 含 PBKDF2-600k，必须 Dispatchers.Default，
+     * 主线程直调会 ANR。页面侧用协程调用本 suspend 函数。
+     */
+    suspend fun submitPin(pin: String): PinOutcome =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            lockPolicy.verifyPin(pin)
+        }.also { out ->
+            lockUi.value = LockUiState(
+                outcome = out.mode,
+                failCount = out.failCount,
+                cooldownMs = out.cooldownMs,
+                resetForced = lockPolicy.isResetAllowed(),
+            )
+            if (out.mode == PinMode.VAULT || out.mode == PinMode.DECOY) onUnlocked(out.mode)
+        }
 
     fun cooldownRemainingMs(): Long = lockPolicy.cooldownRemainingMs()
-    fun recoverWithMnemonic(words: String): Boolean = lockPolicy.recoverWithMnemonic(words)
+
+    /** 助记词恢复同走 Default（内部 runBlocking + PBKDF2，裁决②） */
+    suspend fun recoverWithMnemonic(words: String): Boolean =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            lockPolicy.recoverWithMnemonic(words)
+        }
 
     /**
      * 重置双轨之「抹除」轨道（D-17，二次确认+输入 DELETE 由 UI 把关）。
-     * TODO(S-08 对接)：真实实现应同时抹除 Keystore 主密钥/PIN 哈希（data 层）。
+     * PIN 哈希经 PinLock.clearAllPins 抹除；Keystore 主密钥抹除归 data（VaultDI.reset 链路）。
      */
     fun eraseAll() = viewModelScope.launch {
+        runCatching { AppBridge.pin.clearAllPins() }
         repo.save(VaultData())
+        settings.setSecurity(security.value.copy(wizardDone = false))
+        _pinConfigured.value = false
         _session.update { SessionFlags(wizardDone = false, locked = true) }
+    }
+
+    // ── PIN 管理面（向导/设置；PinLock 具体 setter） ──
+
+    fun setRealPin(pin: String) = viewModelScope.launch {
+        withContext(kotlinx.coroutines.Dispatchers.Default) { AppBridge.pin.setRealPin(pin) }
+        refreshPinConfigured()
+    }
+
+    /** 设置页改 PIN 的旧 PIN 校验：纯 verify，不触发解锁路由（GlobalLock 无副作用） */
+    suspend fun verifyPinForChange(pin: String): PinOutcome =
+        withContext(Dispatchers.Default) { lockPolicy.verifyPin(pin) }
+
+    /** SettingsScreen SAF 写入的暂存字节（Compose launcher 回调无法 suspend） */
+    @Volatile
+    var pendingExport: ByteArray? = null
+
+    fun setFakePin(pin: String) = viewModelScope.launch {
+        withContext(kotlinx.coroutines.Dispatchers.Default) { AppBridge.pin.setFakePin(pin) }
+        refreshPinConfigured()
+    }
+
+    fun clearFakePin() = viewModelScope.launch { AppBridge.pin.clearFakePin() }
+
+    /** 助记词生成（core.Mnemonic 纯函数；仅 pinMode=MNEMONIC 轨道下 UI 主动调用） */
+    fun generateMnemonic(): String = com.lrxstudio.forgeauth.core.Mnemonic.generate()
+
+    /** D-17 双轨切换（委托 data pinMode） */
+    fun setMnemonicTrack(enabled: Boolean) = viewModelScope.launch {
+        (settings as? DataSettingsBridge)?.setMnemonicTrack(enabled)
     }
 
     // ── 主屏交互 ──
@@ -281,17 +355,46 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * 批量导出选中项为标准 URI 文本（D-09）。
-     * backup 未装配（data 层未落盘）时回事件提示；SAF 文件写入由页面 launcher 完成。
-     * TODO(S-08 对接) AppBridge.backup ← VaultDI.backupBridge()
+     * 批量导出选中项为标准 URI 文本（D-09；AppBridge.backup = VaultDI.gateway 已装配）。
+     * SAF 文件写入由页面 launcher 完成（§5：ACTION_CREATE_DOCUMENT，无存储权限）。
      */
     fun exportSelected(ids: Set<String>, write: (ByteArray) -> Unit) = viewModelScope.launch {
-        val b = AppBridge.backup
-        if (b == null) {
-            _events.tryEmit(UiEvent.Message("__data_pending__"))
-            return@launch
+        runCatching { withContext(Dispatchers.IO) { AppBridge.backup.exportOtpauthUris(ids.toList()) } }
+            .onSuccess { write(it.toByteArray()) }
+            .onFailure { _events.tryEmit(UiEvent.Message("__export_failed__")) }
+    }
+
+    /**
+     * 加密/明文备份导出（D-09；core Backup 走 PBKDF2，IO 线程，裁决②同源约束）。
+     */
+    fun exportVault(password: CharArray?, plaintext: Boolean, write: (ByteArray) -> Unit) =
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { AppBridge.backup.exportVault(password, plaintext) }
+            }.onSuccess(write).onFailure {
+                _events.tryEmit(UiEvent.Message("__export_failed__"))
+            }
         }
-        write(b.exportOtpauthUris(ids.toList()).toByteArray())
+
+    /**
+     * SAF 选文件导入（D-09 各格式嗅探；uri 由页面 launcher 授权）。
+     * done(成功, 本地化文案由页面映射)
+     */
+    fun importFrom(uri: android.net.Uri, done: (Boolean, String) -> Unit) = viewModelScope.launch {
+        val ctx = getApplication<Application>()
+        val result = runCatching {
+            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: error("uri 不可读")
+            AppBridge.backup.detectFormat(bytes) // 嗅探日志用；importVault 内部再分发
+            withContext(Dispatchers.IO) { AppBridge.backup.importVault(bytes, null) }
+        }
+        result.onSuccess { data ->
+            data.accounts.forEach { a -> saveAccount(a.copy(id = a.id.ifEmpty { java.util.UUID.randomUUID().toString() })) }
+            data.groups.forEach { g -> createGroup(g.name) }
+            done(true, "ok")
+        }.onFailure {
+            done(false, "fail")
+        }
     }
 
     fun togglePinned(id: String) = mutate { d ->
@@ -319,7 +422,7 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
 /** 码引擎持有（TODO(S-08 对接)：core/otp 就绪后由 AppBridge 装配处替换为 core 实现） */
 object CodeEngineHolder {
     @Volatile
-    var current: CodeEngine = DemoCodeEngine
+    var current: CodeEngine = CoreCodeEngine // 对接 pass：core/otp 已落盘
 }
 
 /** 会话路由标志（进程级，不落盘） */

@@ -1,16 +1,253 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ui 成员负责扩充；此处仅 lead 占位保证编译闭环 -->
+    <!-- lead 占位（保留） -->
     <string name="app_name" translatable="false">ForgeAuth</string>
     <string name="tile_lock_now">立即锁定</string>
     <string name="shortcut_scan">扫码添加</string>
     <string name="shortcut_search">搜索账户</string>
     <string name="shortcut_lock">立即锁定</string>
 
-    <!-- forge-data 追加：剪贴板守护 / Widget 占位（zh 默认，ui 成员后续补 en + 打磨文案） -->
+    <!-- forge-data 追加（保留） -->
     <string name="clip_guard_channel">剪贴板守护</string>
     <string name="clip_guard_notif_title">剪贴板守护中</string>
     <string name="clip_guard_notif_text">将按时自动清除已复制的验证码</string>
     <string name="widget_locked_label">已锁定 · 点开查看</string>
     <string name="widget_no_account">无置顶账户</string>
+
+    <!-- ui 成员：通用 -->
+    <string name="common_cancel">取消</string>
+    <string name="common_save">保存</string>
+    <string name="common_confirm">确定</string>
+    <string name="common_back">返回</string>
+
+    <!-- 主屏 -->
+    <string name="home_account_count">账户 %1$d</string>
+    <string name="home_search_ph">搜索标签 / 发行方</string>
+    <string name="home_empty_title">还没有账户</string>
+    <string name="home_empty_desc">扫码或手动添加第一个账户</string>
+    <string name="home_empty_action">添加第一个账户</string>
+    <string name="home_no_match">无匹配结果（搜索过滤）</string>
+    <string name="home_group_ungrouped">未分组</string>
+    <string name="home_toast_copied">已复制到剪贴板</string>
+    <string name="home_need_unlock">该账户已加锁，先通过验证</string>
+    <string name="home_selected_count">已选 %1$d 项</string>
+    <string name="home_sel_delete">删除</string>
+    <string name="home_sel_move">移组</string>
+    <string name="home_sel_lock">加锁</string>
+    <string name="home_sel_export">导出</string>
+    <string name="home_sel_edit">编辑</string>
+    <string name="home_delete_confirm_desc">将软删除 %1$d 个账户（进回收站，30 天后自动清空）。</string>
+    <string name="home_move_group_title">移动到分组</string>
+    <string name="home_new_group_ph">新分组名称</string>
+    <string name="home_new_group_add">创建</string>
+    <string name="home_import_backup">导入备份</string>
+    <string name="tag_pinned">置顶</string>
+
+    <!-- 锁屏 -->
+    <string name="lock_title">输入 PIN</string>
+    <string name="lock_sub">应用锁 · PBKDF2-HMAC-SHA256 派生</string>
+    <string name="lock_hint_default">失败 5 次后冷却 30s（指数递增 · 10 次后仅提供重置）</string>
+    <string name="lock_hint_cooling">冷却中，请 %1$d 秒后再试</string>
+    <string name="lock_hint_cool_done">冷却结束，可再次输入（当前失败 %1$d 次）</string>
+    <string name="lock_hint_cool_trigger">失败 5 次后冷却 30s（已触发冷却）</string>
+    <string name="lock_hint_fail">PIN 错误 · 失败 %1$d 次</string>
+    <string name="lock_hint_reset_only">10 次后仅提供重置</string>
+    <string name="lock_hint_vault">已解锁</string>
+    <string name="lock_hint_decoy">已解锁</string>
+    <string name="lock_bio_title">解锁 ForgeAuth</string>
+    <string name="lock_bio_label">使用指纹</string>
+    <string name="lock_reset">重置</string>
+    <string name="lock_reset_title">重置应用</string>
+    <string name="lock_reset_wipe_desc">默认轨道：抹除全部数据（含真库 + 伪装库 + 主密钥），不可撤销。</string>
+    <string name="lock_reset_mnemonic_desc">已开启助记词恢复：可用 12 词恢复主密钥，免抹除。</string>
+    <string name="lock_reset_mnemonic_label">助记词（12 词，空格分隔）</string>
+    <string name="lock_reset_mnemonic_ph">word1 word2 … word12</string>
+    <string name="lock_reset_recover_btn">用助记词恢复</string>
+    <string name="lock_reset_confirm_tip">请输入 DELETE 二次确认：</string>
+    <string name="lock_reset_wipe_btn">抹除全部数据</string>
+    <string name="lock_reset_mnemonic_bad">助记词校验失败（词表/校验位不匹配）</string>
+    <string name="reset_both_desc">默认轨道抹除全部数据；输入 DELETE 确认。已开启助记词时也可在锁屏用 12 词恢复。</string>
+    <string name="reset_wipe_only_desc">将抹除全部数据（含伪装库与主密钥），不可撤销。输入 DELETE 确认。</string>
+    <string name="reset_need_delete">需输入 DELETE 二次确认</string>
+
+    <!-- 向导 -->
+    <string name="wizard_title">初始设置</string>
+    <string name="wizard_back">上一步</string>
+    <string name="wizard_next">下一步</string>
+    <string name="wizard_finish">完成设置</string>
+    <string name="wizard_lang_title">选择语言</string>
+    <string name="wizard_lang_desc">界面支持简体中文与英文，可随时在设置更改。</string>
+    <string name="wizard_pin_title">设置 PIN</string>
+    <string name="wizard_pin_desc">4–8 位数字。PIN 仅以 PBKDF2 派生存储，不落明文。</string>
+    <string name="wizard_pin_set">新 PIN</string>
+    <string name="wizard_pin_confirm">确认 PIN</string>
+    <string name="wizard_pin_too_short">PIN 需为 4–8 位数字</string>
+    <string name="wizard_pin_mismatch">两次输入不一致</string>
+    <string name="wizard_pin_save">保存 PIN</string>
+    <string name="wizard_bio_title">生物解锁</string>
+    <string name="wizard_bio_desc">可选：用指纹快速解锁（BIOMETRIC_STRONG）。</string>
+    <string name="wizard_bio_switch">启用生物解锁</string>
+    <string name="wizard_bio_note">失败仍可回退 PIN。</string>
+    <string name="wizard_theme_title">主题</string>
+    <string name="wizard_theme_desc">三套渲染树共用同一语义令牌层，点选即时预览。</string>
+    <string name="wizard_import_title">导入账户</string>
+    <string name="wizard_import_desc">从扫码 / 迁移码 / 备份文件导入，或稍后处理。</string>
+    <string name="wizard_import_scan_sub">对准他 App 的 otpauth 二维码</string>
+    <string name="wizard_import_backup">备份文件导入</string>
+    <string name="wizard_import_backup_sub">Aegis / andOTP / 2FAS / FreeOTP / 迁移码</string>
+    <string name="wizard_import_later">稍后再说</string>
+    <string name="wizard_import_later_sub">进入主页后可随时导入</string>
+    <string name="wizard_decoy_title">伪装库引导</string>
+    <string name="wizard_decoy_desc">可选：设置假 PIN。同一锁屏输入假 PIN 进入伪装视图，仅显示标记 decoyVisible 的账目，与真库无视觉差异。</string>
+    <string name="wizard_decoy_switch">启用伪装库</string>
+    <string name="wizard_decoy_fake_pin">假 PIN（4–8 位）</string>
+    <string name="wizard_decoy_save">保存假 PIN</string>
+    <string name="wizard_decoy_hint">假 PIN 与真 PIN 同库异哈希</string>
+    <string name="wizard_decoy_footnote">之后可在「账目多选 → 伪装可见」里逐条标记。</string>
+
+    <!-- 主题名 -->
+    <string name="theme_material">Material</string>
+    <string name="theme_material_sub">M3 · #6750A4\n中圆角 tonal</string>
+    <string name="theme_miuix">HyperOS</string>
+    <string name="theme_miuix_sub">squircle · #3482FF\n分组列表</string>
+    <string name="theme_lumen">Lumen</string>
+    <string name="theme_lumen_sub">#0C1116 · #34E0C8\n呼吸辉光（默认）</string>
+    <string name="mode_light">亮</string>
+    <string name="mode_dark">暗</string>
+    <string name="mode_auto">跟随</string>
+    <string name="motion_on">开</string>
+    <string name="motion_low">弱</string>
+    <string name="motion_high">强</string>
+    <string name="motion_off">关</string>
+
+    <!-- 添加/编辑 -->
+    <string name="add_title">添加账户</string>
+    <string name="add_edit_title">编辑账户</string>
+    <string name="add_tab_scan">扫码</string>
+    <string name="add_tab_manual">手动</string>
+    <string name="add_scan">扫码添加</string>
+    <string name="add_manual">手动输入</string>
+    <string name="add_scan_prompt">对准 otpauth 二维码</string>
+    <string name="add_scan_tap">点击调起全屏扫码</string>
+    <string name="add_scan_fullscreen_note">取景以系统相机全屏为准（zxing-embedded）；框内示意仅为原型标注。</string>
+    <string name="add_err_not_otpauth">解码失败：URI 不是 otpauth:// 格式</string>
+    <string name="add_err_invalid_base32">非法 Base32：只允许 A–Z 与 2–7</string>
+    <string name="add_err_period">周期需为 10–120 秒之间的整数</string>
+    <string name="add_err_label">标签为必填</string>
+    <string name="add_invalid_toast">校验未通过 → 不提交</string>
+    <string name="add_f_label">标签 label（必填）</string>
+    <string name="add_f_issuer">发行方 issuer（可选）</string>
+    <string name="add_f_secret">密钥 secret · Base32（必填，自动大写去空格）</string>
+    <string name="add_f_type">类型 type</string>
+    <string name="add_f_digits">位数 digits（5–8）</string>
+    <string name="add_f_period">周期 period（10–120s）</string>
+    <string name="add_f_counter">计数器 counter</string>
+    <string name="add_f_algorithm">算法 algorithm（STEAM 固定 SHA1）</string>
+    <string name="add_f_color">图标颜色（默认按 label 首字符哈希）</string>
+    <string name="add_f_icon">图标 emoji（可选）</string>
+    <string name="add_advanced">高级（算法 / 图标颜色）</string>
+    <string name="add_tpl_url">URL 模板</string>
+    <string name="add_tpl_text">文本</string>
+    <string name="add_tpl_md5">MD5</string>
+    <string name="add_tpl_pattern">模板 pattern</string>
+    <string name="add_tpl_pattern_hint">占位：{code} {otp} {time} {label}；MD5 输入用 {secret}{code}</string>
+    <string name="add_paste_hint">提示：把 otpauth:// URI 粘贴到任一输入框即可自动识别</string>
+    <string name="add_import_desc">选择备份文件，自动嗅探来源格式导入</string>
+    <string name="add_import_pick">选择文件…</string>
+    <string name="add_import_google">Google Authenticator 迁移码</string>
+    <string name="add_import_aegis">Aegis (.json/.aegis)</string>
+    <string name="add_import_andotp">andOTP</string>
+    <string name="add_import_2fas">2FAS</string>
+    <string name="add_import_freeotp">FreeOTP</string>
+    <string name="add_import_failed">导入失败：文件损坏或密码不符</string>
+    <string name="add_import_note">来源嗅探 = detectFormat（core/Backup），凭据仅内存处理</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_subtitle">语义 Token 层 × 三渲染树</string>
+    <string name="settings_theme_section">主题（点选即时切换整机皮肤）</string>
+    <string name="settings_mode_section">外观模式</string>
+    <string name="settings_mode_row">亮 / 暗 / 跟随系统</string>
+    <string name="settings_accent_section">强调色（覆盖当前主题 primary）</string>
+    <string name="settings_accent_row">强调色</string>
+    <string name="settings_accent_sub">首位=跟随主题 · 44×44 · 6 色</string>
+    <string name="settings_motion_section">动效强度（呼吸 3.2/6.4/1.6s · 关）</string>
+    <string name="settings_lang_section">语言</string>
+    <string name="settings_lang_row">界面语言（D-05）</string>
+    <string name="settings_security_section">安全</string>
+    <string name="settings_pin">修改 PIN</string>
+    <string name="settings_pin_sub">旧 PIN 校验后写入（PBKDF2）</string>
+    <string name="settings_pin_old">当前 PIN</string>
+    <string name="settings_pin_new">新 PIN（4–8 位）</string>
+    <string name="settings_pin_wrong">当前 PIN 不正确</string>
+    <string name="settings_bio">生物解锁</string>
+    <string name="settings_bio_sub">指纹/面部 · BIOMETRIC_STRONG</string>
+    <string name="settings_perlock">逐账目默认锁</string>
+    <string name="settings_perlock_sub">新建账户默认 requireUnlock</string>
+    <string name="settings_clipboard">剪贴板自毁</string>
+    <string name="clip_off">关</string>
+    <string name="settings_dlp">防截屏 FLAG_SECURE</string>
+    <string name="settings_dlp_sub">全局开（关闭时警告）</string>
+    <string name="settings_dlp_warn_title">关闭防截屏？</string>
+    <string name="settings_dlp_warn_desc">关闭后本 App 可被截屏/录屏，验证码可能进入相册或投屏。建议保持开启。</string>
+    <string name="settings_mask">打码显示</string>
+    <string name="settings_mask_sub">默认隐藏码为 ••••••（D-16）</string>
+    <string name="settings_reveal">点击显形</string>
+    <string name="settings_reveal_sub">关=仅显形按钮（自定义交互）</string>
+    <string name="settings_autocopy">自动复制</string>
+    <string name="settings_autocopy_sub">点行即复制（复制后启动自毁守护）</string>
+    <string name="settings_decoy">隐藏库 / 双 PIN 路由</string>
+    <string name="settings_decoy_sub">真 PIN→真库 · 假 PIN→伪装视图</string>
+    <string name="settings_decoy_fake">假 PIN（4–8 位）</string>
+    <string name="settings_decoy_set">保存假 PIN</string>
+    <string name="settings_decoy_guide">在主页长按进多选 →「伪装可见」逐条标记展示内容。</string>
+    <string name="settings_mnemonic">助记词 / 重置轨道</string>
+    <string name="settings_mnemonic_sub">D-17：抹除（默认）↔ 12 词恢复</string>
+    <string name="settings_mnemonic_track">启用助记词恢复轨道</string>
+    <string name="settings_mnemonic_gen">生成助记词</string>
+    <string name="settings_mnemonic_warn">离线手抄保存！任何人持 12 词可恢复主密钥。</string>
+    <string name="settings_reset">重置应用（抹除数据）</string>
+    <string name="settings_backup_section">备份</string>
+    <string name="backup_export_enc">加密备份导出</string>
+    <string name="backup_export_enc_sub">AES-256-GCM 信封（口令派生）</string>
+    <string name="backup_export_plain">明文备份导出</string>
+    <string name="backup_export_plain_sub">不含密码的 JSON，风险自负</string>
+    <string name="backup_export_uris">URI 批量导出</string>
+    <string name="backup_export_uris_sub">otpauth:// 文本（D-09）</string>
+    <string name="backup_export_go">导出到文件…</string>
+    <string name="backup_password">备份口令</string>
+    <string name="backup_import">导入备份…</string>
+    <string name="backup_import_sub">各开源格式嗅探导入</string>
+    <string name="backup_import_done">导入完成</string>
+    <string name="backup_done">导出完成</string>
+    <string name="backup_failed">操作失败</string>
+    <string name="backup_webdav">WebDAV 同步</string>
+    <string name="backup_webdav_plan">计划中（v1.1 · O-01）</string>
+    <string name="settings_data_pending">等待数据层对接</string>
+    <string name="settings_intg_section">系统集成件预览</string>
+    <string name="settings_about_section">关于</string>
+    <string name="about_version">ForgeAuth v%1$s</string>
+    <string name="about_author">署名 Lrxstudio · Lrx</string>
+    <string name="about_license">许可证 MIT（A-12）</string>
+    <string name="about_no_network">零网络：Manifest 未声明 INTERNET</string>
+
+    <!-- 回收站 -->
+    <string name="recycle_title">回收站</string>
+    <string name="recycle_sub">deletedAt 非空 → 30 天后自动清空</string>
+    <string name="recycle_empty_title">回收站是空的</string>
+    <string name="recycle_empty_desc">删除的账目在这里保留 30 天</string>
+    <string name="recycle_days_left">剩 %1$d 天</string>
+    <string name="recycle_restore">恢复</string>
+    <string name="recycle_purge">彻底删除</string>
+    <string name="recycle_purge_title">彻底删除？</string>
+    <string name="recycle_purge_desc">该账目密钥将永久销毁，不可恢复。</string>
+
+    <!-- 统计 -->
+    <string name="stats_title">使用统计</string>
+    <string name="stats_sub">copyCount / lastUsed 排序</string>
+    <string name="stats_by_copies">按复制次数</string>
+    <string name="stats_by_recent">按最近使用</string>
+    <string name="stats_times">次</string>
+    <string name="stats_empty">暂无数据</string>
+    <string name="stats_empty_desc">复制账户码后自动累积</string>
 </resources>

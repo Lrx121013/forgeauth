@@ -63,6 +63,7 @@ import com.lrxstudio.forgeauth.ui.theme.forgeCardShape
 import com.lrxstudio.forgeauth.ui.theme.forgeColors
 import com.lrxstudio.forgeauth.ui.theme.forgeMotion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
@@ -76,17 +77,16 @@ fun LockScreen(vm: ForgeViewModel, nav: NavHostController) {
     val cs = forgeColors
     val ctx = LocalContext.current
     val activity = ctx as? ComponentActivity
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val security by vm.security.collectAsState()
     val lockUi by vm.lockUi.collectAsState()
 
     val defaultHint = stringResource(R.string.lock_hint_default)
-    val coolingFmt = stringResource(R.string.lock_hint_cooling)   // %1$d 秒
-    val coolDoneFmt = stringResource(R.string.lock_hint_cool_done)
-    val failFmt = stringResource(R.string.lock_hint_fail)
     val resetOnly = stringResource(R.string.lock_hint_reset_only)
     val coolTrig = stringResource(R.string.lock_hint_cool_trigger)
     val vaultOk = stringResource(R.string.lock_hint_vault)
     val decoyOk = stringResource(R.string.lock_hint_decoy)
+    val mnemonicBad = stringResource(R.string.lock_reset_mnemonic_bad)
 
     var pin by remember { mutableStateOf("") }
     var hint by remember { mutableStateOf(defaultHint) }
@@ -100,7 +100,7 @@ fun LockScreen(vm: ForgeViewModel, nav: NavHostController) {
         while (cooldownLeft > 0) {
             delay(1000)
             cooldownLeft = vm.cooldownRemainingMs() / 1000
-            if (cooldownLeft <= 0) hint = "$coolDoneFmt ${lockUi.failCount}"
+            if (cooldownLeft <= 0) hint = ctx.getString(R.string.lock_hint_cool_done, lockUi.failCount)
         }
     }
 
@@ -160,26 +160,30 @@ fun LockScreen(vm: ForgeViewModel, nav: NavHostController) {
                     "del" -> pin = pin.dropLast(1)
                     "reset" -> showReset = true
                     else -> if (cooldownLeft > 0) {
-                        hint = "$coolingFmt $cooldownLeft"
+                        hint = ctx.getString(R.string.lock_hint_cooling, cooldownLeft)
                         hintBad = true
                     } else if (pin.length < 4 && k.length == 1 && k[0].isDigit()) {
                         pin += k
                         if (pin.length == 4) {
                             val entered = pin
                             pin = ""
-                            val out = vm.submitPin(entered)
-                            hintBad = out.mode != PinMode.VAULT && out.mode != PinMode.DECOY
-                            hint = when (out.mode) {
-                                PinMode.VAULT -> { goHome(); vaultOk }
-                                PinMode.DECOY -> { goHome(); decoyOk }
-                                PinMode.COOLDOWN -> {
-                                    cooldownLeft = out.cooldownMs / 1000
-                                    coolTrig
-                                }
-                                else -> {
-                                    shakeUntil = System.currentTimeMillis() + 340
-                                    if (vm.lockUi.value.resetForced) "$failFmt ${out.failCount} · $resetOnly"
-                                    else "$failFmt ${out.failCount}"
+                            // 裁决②：verifyPin 走 Dispatchers.Default（PBKDF2-600k 防 ANR）
+                            scope.launch {
+                                val out = vm.submitPin(entered)
+                                hintBad = out.mode != PinMode.VAULT && out.mode != PinMode.DECOY
+                                hint = when (out.mode) {
+                                    PinMode.VAULT -> { goHome(); vaultOk }
+                                    PinMode.DECOY -> { goHome(); decoyOk }
+                                    PinMode.COOLDOWN -> {
+                                        cooldownLeft = out.cooldownMs / 1000
+                                        coolTrig
+                                    }
+                                    else -> {
+                                        shakeUntil = System.currentTimeMillis() + 340
+                                        if (vm.lockUi.value.resetForced)
+                                            ctx.getString(R.string.lock_hint_fail, out.failCount) + " · " + resetOnly
+                                        else ctx.getString(R.string.lock_hint_fail, out.failCount)
+                                    }
                                 }
                             }
                         }
@@ -239,10 +243,13 @@ fun LockScreen(vm: ForgeViewModel, nav: NavHostController) {
             }
         },
         onRecover = { words ->
-            val ok = vm.recoverWithMnemonic(words)
-            hintBad = !ok
-            hint = if (ok) decoyOk else stringResource(R.string.lock_reset_mnemonic_bad)
-            if (ok) { showReset = false; goHome() }
+            // suspend recoverWithMnemonic（内部 runBlocking+PBKDF2）→ Default 线程，裁决②
+            scope.launch {
+                val ok = vm.recoverWithMnemonic(words)
+                hintBad = !ok
+                hint = if (ok) vaultOk else mnemonicBad
+                if (ok) { showReset = false; goHome() }
+            }
         },
     )
 }

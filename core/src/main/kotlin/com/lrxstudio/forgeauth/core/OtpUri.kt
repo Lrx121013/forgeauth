@@ -86,6 +86,7 @@ object OtpUri {
 
         val secret = (params["secret"] ?: throw IllegalArgumentException("URI 缺少 secret 参数")).let {
             val norm = it.uppercase().filter { c -> !c.isWhitespace() && c != '-' }
+            require(norm.isNotEmpty()) { "secret 参数为空" } // Base32.decode("")=空 是既定对称行为，业务在此拦
             Base32.decode(norm) // 校验合法性，非法字符在此抛可读错误
             norm
         }

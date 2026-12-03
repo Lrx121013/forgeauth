@@ -74,6 +74,19 @@ class OtpTest {
         assertEquals("5PP3V", Otp.currentCode(a, 1_111_111_111_000))
     }
 
+    // lead 裁决①（2026-12-03）：STEAM 固有 5 位字符，忽略 digits/algorithm/period 字段
+    @Test
+    fun `steam ignores fields it pins`() {
+        val t = 59_000L
+        val want = "PV9M4"
+        for (digits in listOf(5, 6, 7, 8)) {
+            assertEquals(want, Otp.currentCode(acc(seed1, OtpType.STEAM, digits = digits), t), "digits=$digits 应被忽略")
+        }
+        assertEquals(want, Otp.currentCode(acc(seed1, OtpType.STEAM, algorithm = OtpAlgorithm.SHA256), t), "algorithm 固定 SHA1")
+        assertEquals(want, Otp.currentCode(acc(seed1, OtpType.STEAM, period = 60), t), "period 固定 30s")
+        assertEquals(30, Otp.secondsLeft(acc(seed1, OtpType.STEAM, period = 91), 60_000L), "secondsLeft 用固有 30s")
+    }
+
     // ── digits / period 边界 ────────────────────────────────────────────
     @Test
     fun `digits boundaries`() {
@@ -102,7 +115,8 @@ class OtpTest {
     @Test
     fun `secondsLeft`() {
         val a = acc(seed1)
-        assertEquals(30, Otp.secondsLeft(a, 59_000)) // 周期起点
+        assertEquals(30, Otp.secondsLeft(a, 60_000)) // 周期起点（60=2×30）
+        assertEquals(1, Otp.secondsLeft(a, 89_000))  // 89 mod 30 = 29 → 剩 1
         assertEquals(2, Otp.secondsLeft(a, 88_000))  // 88 mod 30 = 28 → 剩 2
         assertEquals(0, Otp.secondsLeft(acc(seed1, OtpType.HOTP, counter = 1), 88_000))
     }
@@ -136,6 +150,24 @@ class OtpTest {
         assertEquals("a${code6}b", Otp.currentCode(acc(k, OtpType.TEMPLATE, template = embedded), t))
         val cfg0 = TemplateConfig(TemplateKind.MD5, outLength = 33) // 越界钳到 32
         assertEquals(32, Otp.currentCode(acc(k, OtpType.TEMPLATE, template = cfg0), t).length)
+    }
+
+    // lead 裁决①：TEMPLATE/MD5 输出长度只由 outLength 决定，与 digits 字段无关
+    @Test
+    fun `template md5 length driven by outLength only`() {
+        val k = "JBSWY3DPEHPK3PXP"
+        val t = 1_234_567_890_000
+        for (digits in listOf(5, 6, 8)) {
+            assertEquals(
+                12, Otp.currentCode(
+                    acc(k, OtpType.TEMPLATE, digits = digits, template = TemplateConfig(TemplateKind.MD5, outLength = 12)),
+                    t,
+                ).length,
+                "digits=$digits 不影响 MD5 长度",
+            )
+        }
+        // outLength=1 下界
+        assertEquals(1, Otp.currentCode(acc(k, OtpType.TEMPLATE, template = TemplateConfig(TemplateKind.MD5, outLength = 1)), t).length)
     }
 
     @Test

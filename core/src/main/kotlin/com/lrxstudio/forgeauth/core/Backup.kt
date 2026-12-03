@@ -121,7 +121,8 @@ object Backup {
             !head.startsWith("{") && !head.startsWith("[") -> {
                 if (head.contains("otpauth://")) return "uri-list"
                 val b0 = bytes[0].toInt() and 0xFF
-                if (b0 == 0x0A) return "google-restore" // TOTPParameters field1 LEN
+                // protobuf 顶层 field1=0x0A；XOR 'migration' 混淆后首字节=0x0A^0x6D=0x67
+                if (b0 == 0x0A || (b0 xor 0x6D) == 0x0A) return "google-restore"
                 return "unknown"
             }
         }

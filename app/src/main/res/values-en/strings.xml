@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- lead 占位对应英文 -->
+    <string name="tile_lock_now">Lock vault</string>
+    <string name="shortcut_scan">Scan to add</string>
+    <string name="shortcut_search">Search accounts</string>
+    <string name="shortcut_lock">Lock now</string>
+
+    <!-- forge-data 键的英文补齐（裁决 ④） -->
+    <string name="clip_guard_channel">Clipboard guard</string>
+    <string name="clip_guard_notif_title">Guarding clipboard</string>
+    <string name="clip_guard_notif_text">Copied code will be cleared on time</string>
+    <string name="widget_locked_label">Locked · tap to reveal</string>
+    <string name="widget_no_account">No pinned account</string>
+
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="common_confirm">OK</string>
+    <string name="common_back">Back</string>
+
+    <!-- home -->
+    <string name="home_account_count">%1$d accounts</string>
+    <string name="home_search_ph">Search label / issuer</string>
+    <string name="home_empty_title">No accounts yet</string>
+    <string name="home_empty_desc">Scan a QR code or add your first account manually</string>
+    <string name="home_empty_action">Add first account</string>
+    <string name="home_no_match">No matches (search filter)</string>
+    <string name="home_group_ungrouped">Ungrouped</string>
+    <string name="home_toast_copied">Copied to clipboard</string>
+    <string name="home_need_unlock">This account is locked — verify first</string>
+    <string name="home_selected_count">%1$d selected</string>
+    <string name="home_sel_delete">Delete</string>
+    <string name="home_sel_move">Move</string>
+    <string name="home_sel_lock">Lock</string>
+    <string name="home_sel_export">Export</string>
+    <string name="home_sel_edit">Edit</string>
+    <string name="home_delete_confirm_desc">Soft-delete %1$d account(s) (recycle bin, purged after 30 days).</string>
+    <string name="home_move_group_title">Move to group</string>
+    <string name="home_new_group_ph">New group name</string>
+    <string name="home_new_group_add">Create</string>
+    <string name="home_import_backup">Import backup</string>
+    <string name="tag_pinned">PINNED</string>
+
+    <!-- lock -->
+    <string name="lock_title">Enter PIN</string>
+    <string name="lock_sub">App lock · PBKDF2-HMAC-SHA256 derived</string>
+    <string name="lock_hint_default">Cooldown 30s after 5 failures (exponential · reset only after 10)</string>
+    <string name="lock_hint_cooling">Cooling down, retry in %1$d s</string>
+    <string name="lock_hint_cool_done">Cooldown over, try again (failures: %1$d)</string>
+    <string name="lock_hint_cool_trigger">5 failures reached — cooldown 30s activated</string>
+    <string name="lock_hint_fail">Wrong PIN · %1$d failure(s)</string>
+    <string name="lock_hint_reset_only">After 10 failures, reset only</string>
+    <string name="lock_hint_vault">Unlocked</string>
+    <string name="lock_hint_decoy">Unlocked</string>
+    <string name="lock_bio_title">Unlock ForgeAuth</string>
+    <string name="lock_bio_label">Use fingerprint</string>
+    <string name="lock_reset">Reset</string>
+    <string name="lock_reset_title">Reset app</string>
+    <string name="lock_reset_wipe_desc">Default track: erase all data (real + decoy vaults + master key). Irreversible.</string>
+    <string name="lock_reset_mnemonic_desc">Mnemonic recovery enabled: restore master key with 12 words, no wipe.</string>
+    <string name="lock_reset_mnemonic_label">Mnemonic (12 words, space separated)</string>
+    <string name="lock_reset_mnemonic_ph">word1 word2 … word12</string>
+    <string name="lock_reset_recover_btn">Recover with mnemonic</string>
+    <string name="lock_reset_confirm_tip">Type DELETE to confirm:</string>
+    <string name="lock_reset_wipe_btn">Erase all data</string>
+    <string name="lock_reset_mnemonic_bad">Mnemonic check failed (wordlist/checksum mismatch)</string>
+    <string name="reset_both_desc">Default track erases everything; type DELETE. With mnemonic enabled you can also recover from the lock screen.</string>
+    <string name="reset_wipe_only_desc">Erases all data (incl. decoy vault and master key). Irreversible. Type DELETE to confirm.</string>
+    <string name="reset_need_delete">Type DELETE to confirm</string>
+
+    <!-- wizard -->
+    <string name="wizard_title">Setup</string>
+    <string name="wizard_back">Back</string>
+    <string name="wizard_next">Next</string>
+    <string name="wizard_finish">Finish</string>
+    <string name="wizard_lang_title">Language</string>
+    <string name="wizard_lang_desc">Simplified Chinese and English. Change anytime in Settings.</string>
+    <string name="wizard_pin_title">Set a PIN</string>
+    <string name="wizard_pin_desc">4–8 digits. Stored only as PBKDF2 derivation, never plaintext.</string>
+    <string name="wizard_pin_set">New PIN</string>
+    <string name="wizard_pin_confirm">Confirm PIN</string>
+    <string name="wizard_pin_too_short">PIN must be 4–8 digits</string>
+    <string name="wizard_pin_mismatch">PINs do not match</string>
+    <string name="wizard_pin_save">Save PIN</string>
+    <string name="wizard_bio_title">Biometric unlock</string>
+    <string name="wizard_bio_desc">Optional: fingerprint quick unlock (BIOMETRIC_STRONG).</string>
+    <string name="wizard_bio_switch">Enable biometrics</string>
+    <string name="wizard_bio_note">PIN remains the fallback.</string>
+    <string name="wizard_theme_title">Theme</string>
+    <string name="wizard_theme_desc">Three render trees share one semantic token layer; tap to preview instantly.</string>
+    <string name="wizard_import_title">Import accounts</string>
+    <string name="wizard_import_desc">Import via QR / migration code / backup file, or skip.</string>
+    <string name="wizard_import_scan_sub">Point at another app\'s otpauth QR</string>
+    <string name="wizard_import_backup">Import backup file</string>
+    <string name="wizard_import_backup_sub">Aegis / andOTP / 2FAS / FreeOTP / migration code</string>
+    <string name="wizard_import_later">Maybe later</string>
+    <string name="wizard_import_later_sub">You can import anytime from Home</string>
+    <string name="wizard_decoy_title">Decoy vault guide</string>
+    <string name="wizard_decoy_desc">Optional: set a fake PIN. On the same lock screen, the fake PIN opens a decoy view showing only accounts marked decoyVisible — visually identical to the real vault.</string>
+    <string name="wizard_decoy_switch">Enable decoy vault</string>
+    <string name="wizard_decoy_fake_pin">Fake PIN (4–8 digits)</string>
+    <string name="wizard_decoy_save">Save fake PIN</string>
+    <string name="wizard_decoy_hint">Fake PIN is hashed separately in the same store</string>
+    <string name="wizard_decoy_footnote">Mark entries later via long-press → decoy visible.</string>
+
+    <string name="theme_material">Material</string>
+    <string name="theme_material_sub">M3 · #6750A4\nmedium radius tonal</string>
+    <string name="theme_miuix">HyperOS</string>
+    <string name="theme_miuix_sub">squircle · #3482FF\ngrouped lists</string>
+    <string name="theme_lumen">Lumen</string>
+    <string name="theme_lumen_sub">#0C1116 · #34E0C8\nbreathing glow (default)</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_dark">Dark</string>
+    <string name="mode_auto">System</string>
+    <string name="motion_on">On</string>
+    <string name="motion_low">Low</string>
+    <string name="motion_high">High</string>
+    <string name="motion_off">Off</string>
+
+    <!-- add -->
+    <string name="add_title">Add account</string>
+    <string name="add_edit_title">Edit account</string>
+    <string name="add_tab_scan">Scan</string>
+    <string name="add_tab_manual">Manual</string>
+    <string name="add_scan">Scan QR</string>
+    <string name="add_manual">Manual entry</string>
+    <string name="add_scan_prompt">Point at an otpauth QR code</string>
+    <string name="add_scan_tap">Tap to open full-screen scanner</string>
+    <string name="add_scan_fullscreen_note">Camera preview runs full-screen (zxing-embedded); the 180px frame is a prototype annotation only.</string>
+    <string name="add_err_not_otpauth">Decode failed: not an otpauth:// URI</string>
+    <string name="add_err_invalid_base32">Invalid Base32: only A–Z and 2–7 allowed</string>
+    <string name="add_err_period">Period must be an integer between 10 and 120 seconds</string>
+    <string name="add_err_label">Label is required</string>
+    <string name="add_invalid_toast">Validation failed → not submitted</string>
+    <string name="add_f_label">Label (required)</string>
+    <string name="add_f_issuer">Issuer (optional)</string>
+    <string name="add_f_secret">Secret · Base32 (required, auto upper-case, spaces stripped)</string>
+    <string name="add_f_type">Type</string>
+    <string name="add_f_digits">Digits (5–8)</string>
+    <string name="add_f_period">Period (10–120 s)</string>
+    <string name="add_f_counter">Counter (HOTP)</string>
+    <string name="add_f_algorithm">Algorithm (STEAM forces SHA1)</string>
+    <string name="add_f_color">Icon color (default: hash of label)</string>
+    <string name="add_f_icon">Icon emoji (optional)</string>
+    <string name="add_advanced">Advanced (algorithm / color)</string>
+    <string name="add_tpl_url">URL template</string>
+    <string name="add_tpl_text">Text</string>
+    <string name="add_tpl_md5">MD5</string>
+    <string name="add_tpl_pattern">Pattern</string>
+    <string name="add_tpl_pattern_hint">Placeholders: {code} {otp} {time} {label}; MD5 input uses {secret}{code}</string>
+    <string name="add_paste_hint">Tip: paste an otpauth:// URI into any field to auto-fill</string>
+    <string name="add_import_desc">Pick a backup file; source format is sniffed automatically</string>
+    <string name="add_import_pick">Choose file…</string>
+    <string name="add_import_google">Google Authenticator migration code</string>
+    <string name="add_import_aegis">Aegis (.json/.aegis)</string>
+    <string name="add_import_andotp">andOTP</string>
+    <string name="add_import_2fas">2FAS</string>
+    <string name="add_import_freeotp">FreeOTP</string>
+    <string name="add_import_failed">Import failed: corrupt file or wrong password</string>
+    <string name="add_import_note">Sniffing via detectFormat (core/Backup); credentials stay in memory</string>
+
+    <!-- settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Semantic tokens × three render trees</string>
+    <string name="settings_theme_section">Theme (instant skin switch, data untouched)</string>
+    <string name="settings_mode_section">Appearance</string>
+    <string name="settings_mode_row">Light / Dark / System</string>
+    <string name="settings_accent_section">Accent color (overrides current primary)</string>
+    <string name="settings_accent_row">Accent</string>
+    <string name="settings_accent_sub">First = follow theme · 44×44 · 6 swatches</string>
+    <string name="settings_motion_section">Motion (breath 3.2/6.4/1.6 s · off)</string>
+    <string name="settings_lang_section">Language</string>
+    <string name="settings_lang_row">UI language (D-05)</string>
+    <string name="settings_security_section">Security</string>
+    <string name="settings_pin">Change PIN</string>
+    <string name="settings_pin_sub">Verifies current PIN, writes PBKDF2 hash</string>
+    <string name="settings_pin_old">Current PIN</string>
+    <string name="settings_pin_new">New PIN (4–8 digits)</string>
+    <string name="settings_pin_wrong">Current PIN is incorrect</string>
+    <string name="settings_bio">Biometric unlock</string>
+    <string name="settings_bio_sub">Fingerprint / face · BIOMETRIC_STRONG</string>
+    <string name="settings_perlock">Lock new accounts</string>
+    <string name="settings_perlock_sub">New entries default to requireUnlock</string>
+    <string name="settings_clipboard">Clipboard auto-clear</string>
+    <string name="clip_off">Off</string>
+    <string name="settings_dlp">Screenshot block (FLAG_SECURE)</string>
+    <string name="settings_dlp_sub">On globally (warning when disabling)</string>
+    <string name="settings_dlp_warn_title">Disable screenshot block?</string>
+    <string name="settings_dlp_warn_desc">This app will become screenshot/screen-recordable and codes may leak into albums or casts. Keeping it on is recommended.</string>
+    <string name="settings_mask">Mask codes</string>
+    <string name="settings_mask_sub">Codes hidden as •••••• by default (D-16)</string>
+    <string name="settings_reveal">Tap to reveal</string>
+    <string name="settings_reveal_sub">Off = reveal button only (customizable)</string>
+    <string name="settings_autocopy">Auto-copy</string>
+    <string name="settings_autocopy_sub">Tap row copies (starts clipboard guard)</string>
+    <string name="settings_decoy">Hidden vault / dual-PIN routing</string>
+    <string name="settings_decoy_sub">Real PIN → real vault · fake PIN → decoy view</string>
+    <string name="settings_decoy_fake">Fake PIN (4–8 digits)</string>
+    <string name="settings_decoy_set">Save fake PIN</string>
+    <string name="settings_decoy_guide">Mark entries via long-press on Home → decoy visible.</string>
+    <string name="settings_mnemonic">Mnemonic / reset track</string>
+    <string name="settings_mnemonic_sub">D-17: wipe (default) ↔ 12-word recovery</string>
+    <string name="settings_mnemonic_track">Enable mnemonic track</string>
+    <string name="settings_mnemonic_gen">Generate mnemonic</string>
+    <string name="settings_mnemonic_warn">Write it down offline! Anyone with the 12 words can restore the master key.</string>
+    <string name="settings_reset">Reset app (erase data)</string>
+    <string name="settings_backup_section">Backup</string>
+    <string name="backup_export_enc">Encrypted export</string>
+    <string name="backup_export_enc_sub">AES-256-GCM envelope (password-derived)</string>
+    <string name="backup_export_plain">Plaintext export</string>
+    <string name="backup_export_plain_sub">Plain JSON — use at your own risk</string>
+    <string name="backup_export_uris">Batch URI export</string>
+    <string name="backup_export_uris_sub">otpauth:// text (D-09)</string>
+    <string name="backup_export_go">Export to file…</string>
+    <string name="backup_password">Backup password</string>
+    <string name="backup_import">Import backup…</string>
+    <string name="backup_import_sub">Sniffs open-source formats</string>
+    <string name="backup_import_done">Import complete</string>
+    <string name="backup_done">Export complete</string>
+    <string name="backup_failed">Operation failed</string>
+    <string name="backup_webdav">WebDAV sync</string>
+    <string name="backup_webdav_plan">Planned (v1.1 · O-01)</string>
+    <string name="settings_data_pending">Waiting for data layer</string>
+    <string name="settings_intg_section">System integration preview</string>
+    <string name="settings_about_section">About</string>
+    <string name="about_version">ForgeAuth v%1$s</string>
+    <string name="about_author">By Lrxstudio · Lrx</string>
+    <string name="about_license">License: MIT (A-12)</string>
+    <string name="about_no_network">Zero network: INTERNET not declared</string>
+
+    <!-- recycle -->
+    <string name="recycle_title">Recycle bin</string>
+    <string name="recycle_sub">deletedAt set → auto-purged after 30 days</string>
+    <string name="recycle_empty_title">Recycle bin is empty</string>
+    <string name="recycle_empty_desc">Deleted accounts are kept here for 30 days</string>
+    <string name="recycle_days_left">%1$d days left</string>
+    <string name="recycle_restore">Restore</string>
+    <string name="recycle_purge">Delete forever</string>
+    <string name="recycle_purge_title">Delete forever?</string>
+    <string name="recycle_purge_desc">The secret will be destroyed permanently.</string>
+
+    <!-- stats -->
+    <string name="stats_title">Usage stats</string>
+    <string name="stats_sub">copyCount / lastUsed</string>
+    <string name="stats_by_copies">By copies</string>
+    <string name="stats_by_recent">By recency</string>
+    <string name="stats_times">×</string>
+    <string name="stats_empty">No data yet</string>
+    <string name="stats_empty_desc">Copies accumulate automatically</string>
+</resources>

@@ -199,10 +199,10 @@ private fun StepPin(vm: ForgeViewModel, onDone: () -> Unit) {
                 error = pin2.isNotEmpty() && pin1 != pin2,
                 errorMsg = stringResource(R.string.wizard_pin_mismatch),
             )
-            // TODO(S-08 对接)：真实写入走 data 层 setPin（LockPolicy 无 setter，PBKDF2 派生在 data/keystore）
+            // PinLock.setRealPin（data 真实写入，PBKDF2 派生在 data/keystore）
             ForgeButton(
                 text = stringResource(R.string.wizard_pin_save),
-                onClick = onDone,
+                onClick = { vm.setRealPin(pin1); onDone() },
                 enabled = valid,
             )
         }
@@ -322,7 +322,17 @@ private fun StepDecoyGuide(vm: ForgeViewModel) {
                     errorMsg = stringResource(R.string.wizard_decoy_hint),
                     error = false,
                 )
-                // TODO(S-08 对接)：假 PIN 注册归 data 层 LockPolicy（与真 PIN 同库异哈希）
+                // PinLock.setFakePin（data：与真 PIN 同库异哈希，D-18）
+                ForgeButton(
+                    text = stringResource(R.string.wizard_decoy_save),
+                    onClick = {
+                        if (fake.length in 4..8) {
+                            vm.setFakePin(fake)
+                            vm.updateSecurity { it.copy(decoyEnabled = true) }
+                        }
+                    },
+                    enabled = fake.length in 4..8,
+                )
                 Text(
                     stringResource(R.string.wizard_decoy_footnote),
                     fontSize = ForgeType.fs12,

@@ -23,8 +23,7 @@ interface CodeEngine {
     fun progress(account: OtpAccount, epochSec: Long): Float
 }
 
-object DemoCodeEngine : CodeEngine {
-    private const val B5 = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+object DemoCodeEngine : CodeEngine {    private const val B5 = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
     private const val STEAM = "23456789BCDFGHJKMNPQRTVWXY"
 
     private fun h32(s: String): Int {
@@ -72,6 +71,30 @@ object DemoCodeEngine : CodeEngine {
     private fun pow10(n: Int): Int = (1 until n).fold(10) { a, _ -> a * 10 }
     private fun pad(n: Int, digits: Int): String =
         n.toString().padStart(digits.coerceIn(1, 8), '0').takeLast(digits)
+}
+
+/**
+ * 真实引擎（对接 pass）：分发 core.Otp（RFC 6238/4226 + Steam + Template，forge-core 实现）。
+ * core.currentCode 对非法 period 会 require 抛出 → runCatching 兜底为空码（行显示 ••• 占位）。
+ * 注意：core STEAM 输出 5 字符（STEAM_CODE_LEN=5），与 spec §5「STEAM 固定 7 位」冲突——已报 lead（R-11）。
+ */
+object CoreCodeEngine : CodeEngine {
+    override fun codeFor(account: OtpAccount, epochSec: Long): String =
+        runCatching { com.lrxstudio.forgeauth.core.Otp.currentCode(account, epochSec * 1000L) }
+            .getOrDefault("")
+
+    override fun remainingSec(account: OtpAccount, epochSec: Long): Int =
+        runCatching { com.lrxstudio.forgeauth.core.Otp.secondsLeft(account, epochSec * 1000L) }
+            .getOrDefault(0)
+
+    override fun progress(account: OtpAccount, epochSec: Long): Float {
+        val p = when (account.type) {
+            OtpType.STEAM -> 30
+            else -> account.period.coerceAtLeast(1)
+        }
+        val left = remainingSec(account, epochSec)
+        return (left.toFloat() / p).coerceIn(0f, 1f)
+    }
 }
 
 /** 展示格式化：6/8 位 → 3-3/4-4 分组，STEAM → 3+4（原型 fmt() 一致） */

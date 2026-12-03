@@ -46,14 +46,16 @@ class Base32Test {
         val canonical = "JBSWY3DPEHPK3PXP"
         val want = Base32.decode(canonical)
         assertArrayEquals(want, Base32.decode("jbswy3dpe hpk3pxp"), "空格+小写")
-        assertArrayEquals(want, Base32.decode("JBSW-Y3DP-EPH-K3PX-P"), "连字符")
+        assertArrayEquals(want, Base32.decode("JBSW-Y3DP-EHPK-3PXP"), "连字符")
         assertArrayEquals(want, Base32.decode("jbswy3dp\tehpk3pxp"), "制表")
         assertArrayEquals(want, Base32.decode("JBSWY3DPEHPK3PXP========"), "多余 padding")
     }
 
     @Test
     fun `invalid inputs throw readable errors`() {
-        for (bad in listOf("!!!", "JBSWY3DPEHPK3PX1", "JBSWY3DPEHPK3PX0", "")) {
+        // 注：decode("")==空 是与 encode 对称的既定行为（rfc4648 vectors 锁住），
+        // 空 secret 的业务非法性由 OtpUri.parse「缺少/空 secret」路径把关（OtpUriTest 覆盖）。
+        for (bad in listOf("!!!", "JBSWY3DPEHPK3PX1", "JBSWY3DPEHPK3PX0")) {
             val e = assertThrows(IllegalArgumentException::class.java) { Base32.decode(bad) }
             assertTrue(e.message!!.isNotBlank(), "消息应可读")
         }

@@ -25,16 +25,12 @@ object Base32 {
         val sb = StringBuilder(((data.size * 8 + 4) / 5))
         var i = 0
         while (i + 5 <= data.size) {
-            var bits = 0
-            var value = 0
+            var value = 0L
             for (k in 0 until 5) {
-                value = (value shl 8) or (data[i + k].toInt() and 0xFF)
-                bits += 8
+                value = (value shl 8) or (data[i + k].toLong() and 0xFF) // 40bit 必须走 Long
             }
-            // 40 bit → 8 字符
             for (k in 0 until 8) {
-                bits -= 5
-                sb.append(ALPHABET[(value shr bits) and 0x1F])
+                sb.append(ALPHABET[((value shr (35 - 5 * k)) and 0x1F).toInt()])
             }
             i += 5
         }
@@ -95,7 +91,7 @@ object Base32 {
             }
         }.toString()
         if (cleaned.isEmpty()) {
-            throw IllegalArgumentException("Base32 内容为空")
+            return ByteArray(0) // 与 encode(空)=空 对称；空 secret 的非法性由 Otp/OtpUri 层把关
         }
         // 2) 长度合法性：尾部残组不能是 1/3/6 个字符（无法对齐整字节）
         when (val r = cleaned.length % 8) {

@@ -14,10 +14,10 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * UI → data 设置契约（spec A-10）。
  *
- * S-08 对接后语义（lead 指令 ②）：
+ * S-08 对接完成（lead 裁决 ①）：
  * - 本接口保留（UI 消费面稳定）；
- * - 实现 [DataBackedSettingsStore] 完全委托 data.SettingsStore（字段以其为准）；
- * - InMemorySettingsStore 仅保留给 FakeBridgeProvider（UI 预览/测试）。
+ * - 生产实现 = DataSettingsBridge（委托 VaultDI.settings）；
+ * - InMemorySettingsStore 仅留给 UI 预览/测试。
  *
  * 已知映射差异（已报 lead，暂按下列取值）：
  * - MotionKind(4 档: OFF/ON/LOW/HIGH) ↔ AnimLevel(3 档: OFF/LIGHT/FULL)：

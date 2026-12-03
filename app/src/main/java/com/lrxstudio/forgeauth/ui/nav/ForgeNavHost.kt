@@ -26,19 +26,20 @@ object Routes {
     const val WIZARD = "wizard"
     const val LOCK = "lock"
     const val HOME = "home"                          // 主屏；decoy 复用同构（D-18）
-    const val ADD = "add?otpauth={otpauth}&tab={tab}" // tab=scan|manual|import
+    const val ADD = "add?otpauth={otpauth}&tab={tab}&editId={editId}" // tab=scan|manual|import
     const val SETTINGS = "settings?decoyMode={decoyMode}" // C-01 精简设置页开关
     const val RECYCLE = "recycle"
     const val STATS = "stats"
 
-    fun add(otpauth: String? = null, tab: String = "scan") =
-        "add?otpauth=${otpauth ?: ""}&tab=$tab"
+    fun add(otpauth: String? = null, tab: String = "scan", editId: String? = null) =
+        "add?otpauth=${otpauth ?: ""}&tab=$tab&editId=${editId ?: ""}"
     fun settings(decoy: Boolean) = "settings?decoyMode=$decoy"
 }
 
 @Composable
 fun ForgeNavHost(
     pendingOtpauth: String? = null,   // MainActivity 收到的 otpauth:// / SEND 深链
+    pendingCommand: String? = null,   // ShortcutHandler.Command 名（scan|search|lock）
     nav: NavHostController = rememberNavController(),
     vm: ForgeViewModel = viewModel(),
 ) {
@@ -59,10 +60,20 @@ fun ForgeNavHost(
         }
     }
 
-    // 深链：解锁后自动跳添加页（ShortcutHandler 未接通时的 UI 侧兜底）
+    // 深链：解锁后自动跳添加页（ShortcutHandler 的 UI 侧消化）
     LaunchedEffect(pendingOtpauth, session.locked) {
         if (pendingOtpauth != null && !session.locked) {
             nav.navigate(Routes.add(pendingOtpauth))
+        }
+    }
+
+    // forgeauth:// 捷径指令：解锁后路由（lock 由 Activity 即时上锁走上方根裁决）
+    LaunchedEffect(pendingCommand, session.locked) {
+        if (session.locked || pendingCommand == null) return@LaunchedEffect
+        when (pendingCommand) {
+            "SCAN" -> nav.navigate(Routes.add(tab = "scan"))
+            "SEARCH" -> nav.navigate(Routes.HOME)
+            else -> Unit
         }
     }
 
@@ -83,6 +94,7 @@ fun ForgeNavHost(
             arguments = listOf(
                 navArgument("otpauth") { type = NavType.StringType; defaultValue = "" },
                 navArgument("tab") { type = NavType.StringType; defaultValue = "scan" },
+                navArgument("editId") { type = NavType.StringType; defaultValue = "" },
             ),
         ) { entry ->
             AddScreen(
@@ -91,6 +103,7 @@ fun ForgeNavHost(
                 initialOtpauth = entry.arguments?.getString("otpauth")
                     ?.ifEmpty { null } ?: pendingOtpauth,
                 initialTab = entry.arguments?.getString("tab") ?: "scan",
+                editId = entry.arguments?.getString("editId")?.ifEmpty { null },
             )
         }
         composable(

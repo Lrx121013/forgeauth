@@ -145,11 +145,9 @@ fun AddScreen(
                     { scanError = it },
                 ) { p -> fillAll(p); tab = "manual" }
             text.startsWith("totp://") || text.startsWith("otpauth-migration://") ->
-                // Google 迁移码 → BackupBridge 导入通道（A-04）
+                // Google 迁移码 → BackupBridge 导入通道（A-04；VaultDI.gateway 已装配）
                 scope.launch {
-                    val g = AppBridge.backup
-                    if (g == null) scanError = ctx.getString(R.string.settings_data_pending)
-                    else runCatching { g.importVault(text.toByteArray(), null) }
+                    runCatching { withContext(kotlinx.coroutines.Dispatchers.IO) { AppBridge.backup.importVault(text.toByteArray(), null) } }
                         .onSuccess {
                             it.accounts.forEach { a -> vm.saveAccount(a.copy(id = java.util.UUID.randomUUID().toString())) }
                             nav.popBackStack()

@@ -52,7 +52,7 @@ class OtpUriTest {
 
     @Test
     fun `parse normalizes secret`() {
-        val p = OtpUri.parse("otpauth://totp/X?secret=gezdgnbvg y3tqo jqgezdgnbvg3tqo jq&issuer=Y")
+        val p = OtpUri.parse("otpauth://totp/X?secret=gezdgnbvg y3tqo jqgezdgnbvgy3tqo jq&issuer=Y")
         assertEquals(b20, p.secret, "小写+空格 secret 归一化（spec §5 手输规则同源）")
     }
 
