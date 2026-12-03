@@ -1,92 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- forge-cloud（C-08 云服务）独占资源文件，不与共享 strings.xml 抢行 -->
+<!-- forge-cloud（C-12 Supabase 云服务）独占资源文件，不与共享 strings.xml 抢行 -->
 <resources>
     <string name="cloud_title">云服务</string>
-    <string name="cloud_subtitle">邮箱登录 · 端到端加密备份（EMAS）</string>
+    <string name="cloud_subtitle">Supabase · 邮箱 OTP · 端到端加密备份</string>
 
     <string name="cloud_section_service">云同步</string>
     <string name="cloud_switch_label">启用云同步</string>
-    <string name="cloud_switch_desc_on">账本在手机端用本机密钥加密后才上传，云端只见密文</string>
+    <string name="cloud_switch_desc_on">账本在手机端用本机密钥加密后才上传，Supabase 只见密文</string>
     <string name="cloud_switch_desc_off">默认关闭；核心验证功能完全离线，与此开关无关</string>
-    <string name="cloud_off_hint">云同步未开启。开启前请先按 docs/EMAS-云服务配置教程.md 完成云函数部署并拿到网关地址；未配置时相关功能保持置灰。</string>
+    <string name="cloud_off_hint">云同步未开启。开启前请先按 docs/Supabase-云服务配置教程.md §3 执行 supabase/schema.sql 建表；表未创建时相关功能保持置灰。</string>
 
-    <string name="cloud_section_gateway">网关地址</string>
-    <string name="cloud_gateway_label">云函数 HTTP 触发地址</string>
-    <string name="cloud_gateway_ph">https://xxx/api/auth</string>
-    <string name="cloud_gateway_check">检测连通</string>
-    <string name="cloud_toast_gateway_saved">网关地址已保存</string>
-    <string name="cloud_toast_gateway_ok">网关连通，auth 函数应答正常 ✓</string>
+    <string name="cloud_section_conn">连接配置</string>
+    <string name="cloud_conn_desc">默认值已内置（anon key 按 Supabase 设计为公开值，访问由 RLS 保护）；留空即使用默认，换项目时可在此覆盖。</string>
+    <string name="cloud_url_label">Project URL</string>
+    <string name="cloud_url_ph">https://xxxx.supabase.co</string>
+    <string name="cloud_key_label">Anon Key</string>
+    <string name="cloud_key_ph">留空 = 内置默认</string>
+    <string name="cloud_conn_check">检测连通</string>
+    <string name="cloud_toast_conn_ok">链路 ✓ 云表 ✓</string>
+    <string name="cloud_toast_conn_saved">连接配置已保存</string>
+    <string name="cloud_table_missing_hint">云表未创建（教程 §3：SQL Editor 执行 supabase/schema.sql），同步与登录暂不可用，反馈不受影响。</string>
 
     <string name="cloud_section_account">云账号</string>
     <string name="cloud_logged_in">已登录</string>
     <string name="cloud_logged_in_anon">已登录（未知邮箱）</string>
     <string name="cloud_logout">退出登录</string>
     <string name="cloud_toast_logged_out">已退出登录（云端备份保留）</string>
-    <string name="cloud_login_entry">登录</string>
-    <string name="cloud_login_entry_sub">验证码或密码</string>
-    <string name="cloud_register_entry">注册</string>
-    <string name="cloud_register_entry_sub">邮箱验证码 + 设置密码</string>
+    <string name="cloud_login_entry">登录 / 注册</string>
+    <string name="cloud_login_entry_sub">邮箱验证码统一流（未注册自动建号）</string>
 
-    <string name="cloud_sheet_register">注册云账号</string>
-    <string name="cloud_sheet_login">登录云账号</string>
-    <string name="cloud_tab_register">注册</string>
-    <string name="cloud_tab_code">验证码登录</string>
-    <string name="cloud_tab_pass">密码登录</string>
+    <string name="cloud_sheet_title">邮箱验证码登录</string>
+    <string name="cloud_sheet_desc">输入邮箱 → 收取 6 位验证码 → 验证。未注册过的邮箱自动完成注册；验证码 60 秒可重发。</string>
     <string name="cloud_field_email">邮箱</string>
     <string name="cloud_field_code">验证码</string>
-    <string name="cloud_field_pass">密码（≥8 位）</string>
     <string name="cloud_code_send">发验证码</string>
+    <string name="cloud_code_resend">重新发码</string>
     <string name="cloud_code_resend_in">%1$d s</string>
-    <string name="cloud_action_register">注册并登录</string>
-    <string name="cloud_action_login">登录</string>
+    <string name="cloud_verify">验证并登录</string>
 
     <string name="cloud_section_sync">备份与恢复</string>
     <string name="cloud_upload">上传</string>
     <string name="cloud_download">下载</string>
     <string name="cloud_last_sync">上次同步：%1$s</string>
     <string name="cloud_never">从未</string>
-    <string name="cloud_autopull">登录/开屏自动拉取</string>
+    <string name="cloud_autopull">登录后自动拉取</string>
     <string name="cloud_autopull_sub">云端数据更新时自动覆盖本地（新者胜）；不会自动上传</string>
     <string name="cloud_toast_pushed">已上传云端 ✓</string>
     <string name="cloud_toast_pulled">已应用云端备份 ✓</string>
     <string name="cloud_toast_uptodate">本地与云端已一致</string>
-    <string name="cloud_toast_failed">同步失败</string>
+    <string name="cloud_toast_failed">操作失败</string>
     <string name="cloud_conflict_title">云端备份较旧</string>
     <string name="cloud_conflict_body">云端更新时间 %1$s，本地 %2$s 更新。继续下载将用云端旧账本覆盖本地，确定吗？</string>
     <string name="cloud_conflict_force">仍要覆盖本地</string>
 
-    <!-- C-09 反馈：云函数 sendFeedback（替代 EMAS feedback SDK，零系统权限） -->
     <string name="cloud_section_feedback">意见反馈</string>
-    <string name="cloud_fb_desc">经云函数发到开发者邮箱，不申请录音/相机等任何系统权限；可匿名，已登录自动署名。</string>
+    <string name="cloud_fb_desc">写入 Supabase feedbacks 表（开发者在 Dashboard 查看）；可匿名提交，不申请任何系统权限。</string>
     <string name="cloud_fb_cat_bug">缺陷</string>
     <string name="cloud_fb_cat_idea">建议</string>
     <string name="cloud_fb_cat_other">其他</string>
     <string name="cloud_fb_content">反馈内容</string>
     <string name="cloud_fb_counter">%1$d / 4096</string>
-    <string name="cloud_fb_contact">联系方式（可选）</string>
-    <string name="cloud_fb_contact_ph">邮箱或其他联系方式</string>
     <string name="cloud_fb_send">发送反馈</string>
-    <string name="cloud_fb_sent">反馈已送达云函数，感谢！</string>
+    <string name="cloud_fb_sent">反馈已送达，感谢！</string>
     <string name="cloud_fb_err_freq">反馈发送过于频繁，请 60 秒后再试</string>
     <string name="cloud_fb_err_big">反馈内容超过 4KB 上限</string>
 
-    <string name="cloud_tutorial_ref">首次使用请按工程内 docs/EMAS-云服务配置教程.md 配置阿里云侧（Serverless + DirectMail），约 30 分钟。</string>
+    <string name="cloud_tutorial_ref">首次使用请按 docs/Supabase-云服务配置教程.md 完成 SQL 建表与 Auth SMTP 配置（约 15 分钟）。</string>
 
-    <!-- 错误码映射（与 cloudfunctions/auth 契约一致；无云环境降级文案） -->
-    <string name="cloud_err_freq">验证码发送过于频繁，请稍后再试</string>
-    <string name="cloud_err_expired">验证码已过期，请重新获取</string>
-    <string name="cloud_err_code_bad">验证码错误（连错 5 次将作废）</string>
-    <string name="cloud_err_taken">该邮箱已注册，请直接登录</string>
-    <string name="cloud_err_unknown">该邮箱未注册</string>
-    <string name="cloud_err_pass">密码错误或不满足长度要求</string>
-    <string name="cloud_err_session">登录已失效，请重新登录</string>
+    <!-- 错误码映射（SupabaseHttp 稳定码；无云环境降级全靠这里） -->
+    <string name="cloud_err_notready">连接配置为空且无内置默认，请按教程 §4 填写</string>
+    <string name="cloud_err_keybad">Anon key 无效，请到 Supabase Settings → API 核对（教程 §4）</string>
+    <string name="cloud_err_table">云表未创建：SQL Editor 执行 supabase/schema.sql（教程 §3）</string>
+    <string name="cloud_err_url">Project URL 不可达或路径不存在（教程 §4 核对）</string>
+    <string name="cloud_err_response">Supabase 返回了非 JSON 响应（代理/网关异常）</string>
+    <string name="cloud_err_network">网络不可达，请检查连接后重试（核心验证不受影响）</string>
+    <string name="cloud_err_session">登录已失效，请重新邮箱验证</string>
+    <string name="cloud_err_rls">RLS 拒绝了该操作（策略被改动？对照教程 §3 重建）</string>
+    <string name="cloud_err_rate">操作过于频繁，请稍后再试</string>
+    <string name="cloud_err_code_exp">验证码已过期，请重新获取</string>
+    <string name="cloud_err_code_bad">参数或验证码不正确</string>
+    <string name="cloud_err_unconf">邮箱未确认（Auth 配置问题，教程 §2）</string>
     <string name="cloud_err_disabled">云同步开关未开启</string>
     <string name="cloud_err_noremote">云端还没有备份，可先手动上传</string>
-    <string name="cloud_err_keylost">本机保险库密钥不可用，无法与云端同步</string>
-    <string name="cloud_err_toobig">账本密文超出云端 2MB 上限</string>
-    <string name="cloud_err_gateway">网关地址无效或未开通，请按教程 §3.5 核对 HTTP 触发地址</string>
-    <string name="cloud_err_network">网络不可达，请检查连接后重试（核心验证不受影响）</string>
-    <string name="cloud_err_smtp">云端邮件服务未配置（教程 §2 DirectMail）</string>
-    <string name="cloud_err_config">云端函数未配置完成（教程 §3：环境变量/集合）</string>
+    <string name="cloud_err_keylost">本机无法解出保险库密钥（Keystore 异常）</string>
+    <string name="cloud_err_foreign">云端密文非本机密钥加密：换设备请先完成助记词恢复再下载（教程 §6）</string>
     <string name="cloud_err_generic">云服务暂不可用，稍后重试；离线功能不受影响</string>
 </resources>

@@ -32,7 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.lrxstudio.forgeauth.R
-import com.lrxstudio.forgeauth.data.cloud.HttpAuthApi
+import com.lrxstudio.forgeauth.data.cloud.SupabaseHttp
 import com.lrxstudio.forgeauth.data.cloud.SyncOutcome
 import com.lrxstudio.forgeauth.ui.state.AppBridge
 import com.lrxstudio.forgeauth.ui.state.ForgeViewModel
@@ -58,18 +58,19 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 云服务设置屏（C-06/C-08，教程 §3.6；forge-cloud 独占目录）。
+ * 云服务设置屏（C-12 Supabase 版；EMAS 版随 C-11 撤除）。
  *
- * 结构（沿用设置屏 Forge* 组件族与 §7 数值约定）：
- *  ① 云同步开关（默认关，C-07）→ 关时下方功能置灰（alpha+onClick=null）、入口保留指向教程
- *  ② 网关地址（EMAS 云函数 HTTP 触发地址，教程 §3.5）+ 连通检测
- *  ③ 云账号：注册 / 登录（[CloudAuthSheet]）、登录态、退出登录
- *  ④ 手动上传 / 手动下载（D-25：云端较旧 → 弹确认后 force 覆盖）+ 上次同步时间 + 自动拉取开关
- *  ⑤ 意见反馈（C-09：云函数 sendFeedback 表单，替代 EMAS feedback SDK，
- *     不申请任何系统权限；允许匿名、登录自动署名）
+ * 区块：
+ *  ① 云同步开关（默认关）→ 关时 ③④ 置灰；②⑤ 不受门控（连接配置随时可改；
+ *     反馈=C-10 裁决解耦，anon key 内置即 ready）
+ *  ② 连接配置：Project URL / Anon Key 运行时覆盖（留空=内置默认，
+ *     SupabaseConfig.DEFAULT_*）+「检测连通」（链路/ key / 表三连验）
+ *  ③ 云账号：OTP 统一登录/注册（[CloudAuthSheet]）、登录态邮箱、退出
+ *  ④ 上传/下载（D-25 冲突弹确认）+ 上次同步时间 + 自动拉取开关
+ *  ⑤ 意见反馈（PostgREST feedbacks 插入，分类键 bug/idea/other，4KB 预检）
  *
- * 数据流：AppBridge.cloud（CloudDI 装配）→ EmaasSyncProvider → HttpAuthApi。
- * 账本永不明文出手机（C-06 红线；DEK 加解密在 EmaasSyncProvider 内完成）。
+ * 惰性禁用：表未创建（实测 404 PGRST205 → TABLE_MISSING）置 [tableMissing]，
+ * 上传/下载/登录按钮保持置灰 + 指向教程 §3 SQL，直到「检测连通」通过。
  */
 @Composable
 fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
@@ -82,45 +83,54 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
     val sync = cloud.sync
 
     val cloudEnabled by prefs.cloudEnabled.collectAsState(false)
-    val savedGateway by prefs.gatewayUrl.collectAsState("")
+    val savedUrl by prefs.projectUrl.collectAsState("")
+    val savedKey by prefs.anonKey.collectAsState("")
     val email by prefs.email.collectAsState("")
     val loggedIn by prefs.loggedIn.collectAsState(false)
     val autoPull by prefs.autoPull.collectAsState(true)
     val lastPushAt by prefs.lastPushAt.collectAsState(0L)
     val lastPullAt by prefs.lastPullAt.collectAsState(0L)
 
-    var gatewayInput by remember { mutableStateOf(savedGateway) }
-    // DataStore 首帧可能还是默认空值 → 到达后回填（用户没输入时才覆盖）
-    LaunchedEffect(savedGateway) { if (gatewayInput.isEmpty()) gatewayInput = savedGateway }
+    var urlInput by remember { mutableStateOf(savedUrl) }
+    var keyInput by remember { mutableStateOf(savedKey) }
+    LaunchedEffect(savedUrl) { if (urlInput.isEmpty()) urlInput = savedUrl }
+    LaunchedEffect(savedKey) { if (keyInput.isEmpty()) keyInput = savedKey }
 
     var sheetOpen by remember { mutableStateOf(false) }
-    var authMode by remember { mutableStateOf(1) }          // 0 注册 / 1 验证码登录 / 2 密码登录
     var busy by remember { mutableStateOf(false) }
+    var tableMissing by remember { mutableStateOf(false) }
     var conflictAt by remember { mutableStateOf<Pair<Long, Long>?>(null) }  // cloud, local
     var toast by remember { mutableStateOf<String?>(null) }
-    // C-09 反馈表单态
-    var fbCat by remember { mutableStateOf(0) }
-    var fbContent by remember { mutableStateOf("") }
-    var fbContact by remember { mutableStateOf("") }
-    var fbBusy by remember { mutableStateOf(false) }
     LaunchedEffect(toast) { if (toast != null) { delay(2000); toast = null } }
 
-    /** 同步结果 → 可读文案；Conflict 转给确认弹层 */
+    // C-12 反馈表单态
+    var fbCat by remember { mutableStateOf(0) }
+    var fbContent by remember { mutableStateOf("") }
+    var fbBusy by remember { mutableStateOf(false) }
+
+    /** 同步结果 → 可读文案；Conflict 转确认弹层，TABLE_MISSING 置灰按钮 */
     fun report(o: SyncOutcome) {
         busy = false
         when (o) {
             is SyncOutcome.Conflict -> conflictAt = o.cloudUpdatedAt to o.localUpdatedAt
-            is SyncOutcome.Error -> toast = ctx.getString(R.string.cloud_toast_failed) + "：" +
-                ctx.getString(cloudErrorRes(o.code))
-            else -> toast = when (o) {
-                is SyncOutcome.Pushed -> ctx.getString(R.string.cloud_toast_pushed)
-                is SyncOutcome.Pulled -> ctx.getString(R.string.cloud_toast_pulled)
-                else -> ctx.getString(R.string.cloud_toast_uptodate)
+            is SyncOutcome.Error -> {
+                if (o.code == SupabaseHttp.TABLE_MISSING) tableMissing = true
+                toast = ctx.getString(R.string.cloud_toast_failed) + "：" +
+                    ctx.getString(cloudErrorRes(o.code))
+            }
+            else -> {
+                tableMissing = false
+                toast = ctx.getString(when (o) {
+                    is SyncOutcome.Pushed -> R.string.cloud_toast_pushed
+                    is SyncOutcome.Pulled -> R.string.cloud_toast_pulled
+                    else -> R.string.cloud_toast_uptodate
+                })
             }
         }
     }
 
     val dim = if (cloudEnabled) 1f else 0.4f
+    val syncReady = cloudEnabled && loggedIn && !busy && !tableMissing
 
     Column(Modifier.fillMaxSize().background(cs.background)) {
         ForgeTopBar(
@@ -137,7 +147,7 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                 .padding(bottom = ForgeSpacing.sp6),
             verticalArrangement = Arrangement.spacedBy(ForgeSpacing.sp1),
         ) {
-            // ══ ① 云同步开关（默认关）══
+            // ══ ① 云同步开关（默认关，C-12）══
             ForgeSectionTitle(stringResource(R.string.cloud_section_service))
             ForgeCard {
                 ForgeSettingRow {
@@ -167,40 +177,54 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                 }
             }
 
-            // ══ ② 网关地址 ══
-            ForgeSectionTitle(stringResource(R.string.cloud_section_gateway))
+            // ══ ② 连接配置（留空=内置默认；随时可改，不受①门控）══
+            ForgeSectionTitle(stringResource(R.string.cloud_section_conn))
             ForgeCard {
-                Column(Modifier.fillMaxWidth().padding(ForgeSpacing.sp3).alpha(dim)) {
+                Column(Modifier.fillMaxWidth().padding(ForgeSpacing.sp3)) {
+                    Text(stringResource(R.string.cloud_conn_desc),
+                        fontSize = ForgeType.fs12, color = cs.text3)
                     ForgeTextField(
-                        value = gatewayInput,
-                        onValueChange = { if (cloudEnabled) gatewayInput = it },
-                        label = stringResource(R.string.cloud_gateway_label),
-                        placeholder = stringResource(R.string.cloud_gateway_ph),
+                        value = urlInput,
+                        onValueChange = { urlInput = it },
+                        label = stringResource(R.string.cloud_url_label),
+                        placeholder = stringResource(R.string.cloud_url_ph),
                         singleLine = true,
+                        keyboardType = KeyboardType.Uri,
+                        modifier = Modifier.fillMaxWidth().padding(top = ForgeSpacing.sp2),
+                    )
+                    ForgeTextField(
+                        value = keyInput,
+                        onValueChange = { keyInput = it },
+                        label = stringResource(R.string.cloud_key_label),
+                        placeholder = stringResource(R.string.cloud_key_ph),
+                        singleLine = true,
+                        keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done,
                         onImeAction = {
-                            if (cloudEnabled) scope.launch {
-                                prefs.setGatewayUrl(gatewayInput)
-                                toast = ctx.getString(R.string.cloud_toast_gateway_saved)
+                            scope.launch {
+                                prefs.setProjectUrl(urlInput)
+                                prefs.setAnonKey(keyInput)
+                                toast = ctx.getString(R.string.cloud_toast_conn_saved)
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = ForgeSpacing.sp1),
                     )
                     Row(
                         Modifier.padding(top = ForgeSpacing.sp2),
                         horizontalArrangement = Arrangement.spacedBy(ForgeSpacing.sp2),
                     ) {
                         ForgeButton(
-                            text = stringResource(R.string.cloud_gateway_check),
+                            text = stringResource(R.string.cloud_conn_check),
                             onClick = {
                                 busy = true
                                 scope.launch {
                                     toast = try {
-                                        cloud.api.checkGateway()
-                                        ctx.getString(R.string.cloud_toast_gateway_ok)
+                                        sync.checkSchema()
+                                        tableMissing = false
+                                        ctx.getString(R.string.cloud_toast_conn_ok)
                                     } catch (e: Exception) {
-                                        val code = (e as? HttpAuthApi.CloudApiException)?.code
-                                            ?: HttpAuthApi.ERR_NETWORK
+                                        val code = e.cloudCode()
+                                        if (code == SupabaseHttp.TABLE_MISSING) tableMissing = true
                                         ctx.getString(R.string.cloud_toast_failed) + "：" +
                                             ctx.getString(cloudErrorRes(code))
                                     }
@@ -208,23 +232,29 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                                 }
                             },
                             variant = ForgeButtonVariant.GHOST,
-                            enabled = cloudEnabled && !busy && gatewayInput.isNotBlank(),
+                            enabled = !busy,
                         )
                         ForgeButton(
                             text = stringResource(R.string.common_save),
                             onClick = {
                                 scope.launch {
-                                    prefs.setGatewayUrl(gatewayInput)
-                                    toast = ctx.getString(R.string.cloud_toast_gateway_saved)
+                                    prefs.setProjectUrl(urlInput)
+                                    prefs.setAnonKey(keyInput)
+                                    toast = ctx.getString(R.string.cloud_toast_conn_saved)
                                 }
                             },
-                            enabled = cloudEnabled && gatewayInput != savedGateway,
+                            enabled = urlInput != savedUrl || keyInput != savedKey,
                         )
+                    }
+                    if (tableMissing) {
+                        Text(stringResource(R.string.cloud_table_missing_hint),
+                            fontSize = ForgeType.fs12, color = cs.error,
+                            modifier = Modifier.padding(top = ForgeSpacing.sp2))
                     }
                 }
             }
 
-            // ══ ③ 云账号 ══
+            // ══ ③ 云账号（OTP 统一注册/登录）══
             ForgeSectionTitle(stringResource(R.string.cloud_section_account))
             ForgeCard {
                 if (loggedIn) {
@@ -238,29 +268,24 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                         ForgeButton(
                             text = stringResource(R.string.cloud_logout),
                             onClick = {
-                                scope.launch { prefs.logout() }
-                                toast = ctx.getString(R.string.cloud_toast_logged_out)
+                                busy = true
+                                scope.launch {
+                                    runCatching { cloud.auth.logout() }
+                                    toast = ctx.getString(R.string.cloud_toast_logged_out)
+                                    busy = false
+                                }
                             },
                             variant = ForgeButtonVariant.GHOST,
                             enabled = !busy,
                         )
                     }
                 } else {
-                    ForgeSettingRow(onClick = if (cloudEnabled) ({ authMode = 1; sheetOpen = true }) else null) {
+                    ForgeSettingRow(onClick = if (cloudEnabled && !tableMissing) ({ sheetOpen = true }) else null) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.cloud_login_entry),
                                 fontSize = ForgeType.fs16, color = cs.text1,
-                                modifier = Modifier.alpha(dim))
+                                modifier = Modifier.alpha(dim * if (tableMissing) 0.4f else 1f))
                             Text(stringResource(R.string.cloud_login_entry_sub),
-                                fontSize = ForgeType.fs12, color = cs.text3)
-                        }
-                    }
-                    ForgeSettingRow(onClick = if (cloudEnabled) ({ authMode = 0; sheetOpen = true }) else null) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.cloud_register_entry),
-                                fontSize = ForgeType.fs16, color = cs.text1,
-                                modifier = Modifier.alpha(dim))
-                            Text(stringResource(R.string.cloud_register_entry_sub),
                                 fontSize = ForgeType.fs12, color = cs.text3)
                         }
                     }
@@ -271,7 +296,6 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
             ForgeSectionTitle(stringResource(R.string.cloud_section_sync))
             ForgeCard {
                 Column(Modifier.fillMaxWidth().padding(ForgeSpacing.sp3).alpha(dim)) {
-                    val act = cloudEnabled && loggedIn && !busy
                     Row(horizontalArrangement = Arrangement.spacedBy(ForgeSpacing.sp2)) {
                         ForgeButton(
                             text = stringResource(R.string.cloud_upload),
@@ -279,7 +303,7 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                                 busy = true
                                 scope.launch { report(sync.manualPush()) }
                             },
-                            enabled = act,
+                            enabled = syncReady,
                             modifier = Modifier.weight(1f),
                         )
                         ForgeButton(
@@ -289,7 +313,7 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                                 scope.launch { report(sync.manualPull()) }
                             },
                             variant = ForgeButtonVariant.GHOST,
-                            enabled = act,
+                            enabled = syncReady,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -315,15 +339,13 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                 }
             }
 
-            // ══ ⑤ 意见反馈（C-09：云函数 sendFeedback，不依赖 EMAS feedback SDK）══
-            // 走网关即可用（允许匿名；已登录自动署名）。4KB/60s 限频由服务端裁决，
-            // 本端只做长度预检与按钮置灰。
+            // ══ ⑤ 意见反馈（C-12 feedbacks 表；不受①门控，C-10 裁决延续）══
             val fbCats = listOf(
                 stringResource(R.string.cloud_fb_cat_bug),
                 stringResource(R.string.cloud_fb_cat_idea),
                 stringResource(R.string.cloud_fb_cat_other),
             )
-            val fbCatKeys = listOf("bug", "idea", "other")   // 上送稳定键（邮件/留档不随 UI 语言变）
+            val fbCatKeys = listOf("bug", "idea", "other")   // 上送稳定键
             ForgeSectionTitle(stringResource(R.string.cloud_section_feedback))
             ForgeCard {
                 Column(Modifier.fillMaxWidth().padding(ForgeSpacing.sp3)) {
@@ -353,40 +375,25 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
                         fontSize = ForgeType.fs12,
                         color = if (fbContent.isBlank() || fbContent.length > 4096) cs.error else cs.text3,
                     )
-                    ForgeTextField(
-                        value = fbContact,
-                        onValueChange = { fbContact = it },
-                        label = stringResource(R.string.cloud_fb_contact),
-                        placeholder = stringResource(R.string.cloud_fb_contact_ph),
-                        singleLine = true,
-                        keyboardType = KeyboardType.Text,
-                        modifier = Modifier.fillMaxWidth().padding(top = ForgeSpacing.sp1),
-                    )
                     ForgeButton(
                         text = stringResource(R.string.cloud_fb_send),
                         onClick = {
                             fbBusy = true
                             scope.launch {
-                                val res = runCatching {
-                                    cloud.api.sendFeedback(
-                                        category = fbCatKeys[fbCat],
-                                        content = fbContent.trim(),
-                                        contact = fbContact.trim(),
-                                        token = prefs.tokenOnce(),
-                                    )
-                                }
-                                res.onSuccess {
-                                    fbContent = ""; fbContact = ""
-                                    toast = ctx.getString(R.string.cloud_fb_sent)
-                                }.onFailure { e ->
-                                    val code = (e as? HttpAuthApi.CloudApiException)?.code
-                                        ?: HttpAuthApi.ERR_NETWORK
-                                    toast = ctx.getString(cloudErrorRes(code))
+                                toast = try {
+                                    sync.sendFeedback(fbCatKeys[fbCat], fbContent.trim())
+                                    fbContent = ""
+                                    ctx.getString(R.string.cloud_fb_sent)
+                                } catch (e: Exception) {
+                                    val code = e.cloudCode()
+                                    if (code == SupabaseHttp.TABLE_MISSING) tableMissing = true
+                                    ctx.getString(R.string.cloud_toast_failed) + "：" +
+                                        ctx.getString(cloudErrorRes(code))
                                 }
                                 fbBusy = false
                             }
                         },
-                        enabled = !fbBusy && fbContent.isNotBlank(),
+                        enabled = !fbBusy && fbContent.isNotBlank() && !tableMissing,
                         modifier = Modifier.fillMaxWidth().padding(top = ForgeSpacing.sp2),
                     )
                 }
@@ -398,17 +405,15 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
         }
     }
 
-    // ── 注册/登录面板 ──
+    // ── OTP 登录/注册面板：成功即存会话并触发自动拉取（D-25）──
     CloudAuthSheet(
         visible = sheetOpen,
-        mode = authMode,
-        onModeChange = { authMode = it },
         onDismiss = { sheetOpen = false },
         onDone = { session ->
             sheetOpen = false
             if (session != null) {
                 busy = true
-                scope.launch { report(sync.onLoggedIn(session.token, session.email)) }
+                scope.launch { report(sync.autoPullIfNewer()) }
             }
         },
     )
@@ -453,25 +458,26 @@ fun CloudScreen(vm: ForgeViewModel, nav: NavHostController) {
     }
 }
 
-/** 云函数/网络错误码 → 可读资源（无云环境降级全靠这里，指向教程）。 */
+/** Supabase 错误码 → 可读资源（key 无效/表未建/限频/会话… 全部指向教程小节）。 */
 internal fun cloudErrorRes(code: String): Int = when (code) {
-    "CODE_TOO_FREQUENT" -> R.string.cloud_err_freq
-    "CODE_EXPIRED" -> R.string.cloud_err_expired
-    "CODE_WRONG", "CODE_MISSING" -> R.string.cloud_err_code_bad
-    "EMAIL_TAKEN" -> R.string.cloud_err_taken
-    "EMAIL_UNKNOWN" -> R.string.cloud_err_unknown
-    "BAD_PASSWORD" -> R.string.cloud_err_pass
-    "TOKEN_INVALID", "NOT_LOGGED_IN" -> R.string.cloud_err_session
+    "NOT_READY" -> R.string.cloud_err_notready
+    "KEY_BAD" -> R.string.cloud_err_keybad
+    "TABLE_MISSING" -> R.string.cloud_err_table
+    "URL_BAD" -> R.string.cloud_err_url
+    "RESPONSE_BAD" -> R.string.cloud_err_response
+    SupabaseHttp.NETWORK -> R.string.cloud_err_network
+    "UNAUTHORIZED", "NOT_LOGGED_IN" -> R.string.cloud_err_session
+    "FORBIDDEN" -> R.string.cloud_err_rls
+    SupabaseHttp.RATE_LIMIT -> R.string.cloud_err_rate
+    "OTP_EXPIRED" -> R.string.cloud_err_code_exp
+    "OTP_INVALID", "CODE_WRONG", "CODE_MISSING", "BAD_PARAMS" -> R.string.cloud_err_code_bad
+    "EMAIL_UNCONFIRMED" -> R.string.cloud_err_unconf
     "CLOUD_DISABLED" -> R.string.cloud_err_disabled
-    "NO_REMOTE_VAULT" -> R.string.cloud_err_noremote
+    "NO_REMOTE" -> R.string.cloud_err_noremote
     "KEY_LOST" -> R.string.cloud_err_keylost
-    "PAYLOAD_TOO_LARGE" -> R.string.cloud_err_toobig
+    "DEK_MISMATCH" -> R.string.cloud_err_foreign
     "FEEDBACK_TOO_FREQUENT" -> R.string.cloud_fb_err_freq
     "CONTENT_TOO_LARGE" -> R.string.cloud_fb_err_big
-    "GATEWAY_BAD", "RESPONSE_BAD" -> R.string.cloud_err_gateway
-    "NETWORK" -> R.string.cloud_err_network
-    "SMTP_NOT_CONFIGURED", "SMTP_FAIL" -> R.string.cloud_err_smtp
-    "DB_NOT_CONFIGURED", "BAD_CONFIG" -> R.string.cloud_err_config
     else -> R.string.cloud_err_generic
 }
 

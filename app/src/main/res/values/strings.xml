@@ -229,7 +229,7 @@
     <string name="about_version">ForgeAuth v%1$s</string>
     <string name="about_author">署名 Lrxstudio · Lrx</string>
     <string name="about_license">许可证 MIT（A-12）</string>
-    <string name="about_no_network">核心验证完全离线；云同步/反馈/热修复为可选运维服务（默认关，见设置→云服务）</string>
+    <string name="about_no_network">核心验证完全离线；云同步/账号/反馈为可选 Supabase 服务（默认关，见设置→云服务）</string>
 
     <!-- 回收站 -->
     <string name="recycle_title">回收站</string>

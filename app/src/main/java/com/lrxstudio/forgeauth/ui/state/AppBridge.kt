@@ -55,9 +55,9 @@ object AppBridge {
 
     // ── C-08 云服务访问器（forge-cloud 追加；不重构既有成员）────────────────
     /**
-     * 云服务组合根：cloud.prefs / cloud.api / cloud.sync（EmaasSyncProvider）。
+     * 云服务组合根：cloud.prefs / cloud.api / cloud.sync（SupabaseSyncProvider）。
      * CloudDI.init 幂等且零 IO，可现取现 init；前提是 VaultDI 已 init
-     * （装配顺序见 ForgeApplication 接线注释 / EmasInit.kt 类头）。
+     * （装配顺序见 ForgeApplication 接线注释）。
      */
     val cloud: CloudGraph get() = CloudDI.init(appContext)
 

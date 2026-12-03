@@ -77,11 +77,5 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.zxing.embedded)
-    // ── C-07/C-08 EMAS 运维 SDK（Sophix 热修复）───────────────────────────
-    // settings.gradle.kts 已加 maven("https://maven.aliyun.com/repository/public")
-    // （Maven Central 无 com.aliyun.ams 组）。EmasInit 反射调用，SDK 缺席静默跳过。
-    // C-09 决策：反馈 SDK 永久缓接（AAR 自动并入录音/相机等 4 项权限违背 D-22），
-    // 反馈改走云函数 auth.sendFeedback（CloudScreen ⑤ 区块 + 教程 §1.5/§3.3）。
-    implementation(libs.emas.hotfix)          // C-08 D-26 热修复（免费基础版）
     debugImplementation(compose.uiTooling)
 }

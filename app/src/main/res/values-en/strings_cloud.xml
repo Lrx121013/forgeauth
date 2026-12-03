@@ -1,92 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- forge-cloud (C-08 cloud) — English mirror of strings_cloud.xml -->
+<!-- forge-cloud (C-12 Supabase cloud) — English mirror of strings_cloud.xml -->
 <resources>
     <string name="cloud_title">Cloud services</string>
-    <string name="cloud_subtitle">Email sign-in · end-to-end encrypted backup (EMAS)</string>
+    <string name="cloud_subtitle">Supabase · email OTP · end-to-end encrypted backup</string>
 
     <string name="cloud_section_service">Cloud sync</string>
     <string name="cloud_switch_label">Enable cloud sync</string>
-    <string name="cloud_switch_desc_on">The vault is encrypted with your on-device key before upload; the cloud only ever sees ciphertext</string>
+    <string name="cloud_switch_desc_on">The vault is encrypted with your on-device key before upload; Supabase only ever sees ciphertext</string>
     <string name="cloud_switch_desc_off">Off by default. Core verification stays fully offline regardless of this switch</string>
-    <string name="cloud_off_hint">Cloud sync is off. Before enabling, deploy the cloud function and get the gateway URL per docs/EMAS-云服务配置教程.md; unconfigured features stay disabled.</string>
+    <string name="cloud_off_hint">Cloud sync is off. Before enabling, run supabase/schema.sql per docs/Supabase-云服务配置教程.md §3; related actions stay disabled until the tables exist.</string>
 
-    <string name="cloud_section_gateway">Gateway URL</string>
-    <string name="cloud_gateway_label">Cloud function HTTP trigger URL</string>
-    <string name="cloud_gateway_ph">https://xxx/api/auth</string>
-    <string name="cloud_gateway_check">Test connection</string>
-    <string name="cloud_toast_gateway_saved">Gateway URL saved</string>
-    <string name="cloud_toast_gateway_ok">Gateway reachable, auth function responded ✓</string>
+    <string name="cloud_section_conn">Connection</string>
+    <string name="cloud_conn_desc">Defaults are built in (the anon key is public by Supabase design, access is guarded by RLS). Leave blank to use them; override here to switch projects.</string>
+    <string name="cloud_url_label">Project URL</string>
+    <string name="cloud_url_ph">https://xxxx.supabase.co</string>
+    <string name="cloud_key_label">Anon Key</string>
+    <string name="cloud_key_ph">blank = built-in default</string>
+    <string name="cloud_conn_check">Test connection</string>
+    <string name="cloud_toast_conn_ok">Reachable ✓ tables ✓</string>
+    <string name="cloud_toast_conn_saved">Connection settings saved</string>
+    <string name="cloud_table_missing_hint">Tables not created yet (tutorial §3: run supabase/schema.sql in the SQL Editor). Sync and sign-in stay disabled; feedback is unaffected.</string>
 
     <string name="cloud_section_account">Cloud account</string>
     <string name="cloud_logged_in">Signed in</string>
     <string name="cloud_logged_in_anon">Signed in (unknown email)</string>
     <string name="cloud_logout">Sign out</string>
     <string name="cloud_toast_logged_out">Signed out (cloud backup kept)</string>
-    <string name="cloud_login_entry">Sign in</string>
-    <string name="cloud_login_entry_sub">Email code or password</string>
-    <string name="cloud_register_entry">Register</string>
-    <string name="cloud_register_entry_sub">Email code + password setup</string>
+    <string name="cloud_login_entry">Sign in / register</string>
+    <string name="cloud_login_entry_sub">Unified email-OTP flow (new emails auto-register)</string>
 
-    <string name="cloud_sheet_register">Create cloud account</string>
-    <string name="cloud_sheet_login">Sign in to cloud</string>
-    <string name="cloud_tab_register">Register</string>
-    <string name="cloud_tab_code">Code sign-in</string>
-    <string name="cloud_tab_pass">Password sign-in</string>
+    <string name="cloud_sheet_title">Email code sign-in</string>
+    <string name="cloud_sheet_desc">Enter your email → receive a 6-digit code → verify. Unknown emails register automatically; resend allowed after 60 s.</string>
     <string name="cloud_field_email">Email</string>
     <string name="cloud_field_code">Verification code</string>
-    <string name="cloud_field_pass">Password (8+ chars)</string>
     <string name="cloud_code_send">Send code</string>
+    <string name="cloud_code_resend">Resend code</string>
     <string name="cloud_code_resend_in">%1$d s</string>
-    <string name="cloud_action_register">Register &amp; sign in</string>
-    <string name="cloud_action_login">Sign in</string>
+    <string name="cloud_verify">Verify &amp; sign in</string>
 
     <string name="cloud_section_sync">Backup &amp; restore</string>
     <string name="cloud_upload">Upload</string>
     <string name="cloud_download">Download</string>
     <string name="cloud_last_sync">Last sync: %1$s</string>
     <string name="cloud_never">never</string>
-    <string name="cloud_autopull">Auto-pull on sign-in/launch</string>
+    <string name="cloud_autopull">Auto-pull after sign-in</string>
     <string name="cloud_autopull_sub">Applies the cloud vault automatically when it is newer (latest wins); never uploads on its own</string>
     <string name="cloud_toast_pushed">Uploaded to cloud ✓</string>
     <string name="cloud_toast_pulled">Cloud backup applied ✓</string>
     <string name="cloud_toast_uptodate">Local and cloud are in sync</string>
-    <string name="cloud_toast_failed">Sync failed</string>
+    <string name="cloud_toast_failed">Operation failed</string>
     <string name="cloud_conflict_title">Cloud backup is older</string>
     <string name="cloud_conflict_body">Cloud updated %1$s, local %2$s. Continuing will overwrite the local vault with the older cloud copy. Proceed?</string>
     <string name="cloud_conflict_force">Overwrite local anyway</string>
 
-    <!-- C-09 feedback: cloud function sendFeedback (replaces EMAS feedback SDK, zero permissions) -->
     <string name="cloud_section_feedback">Feedback</string>
-    <string name="cloud_fb_desc">Routed via the cloud function to the developer mailbox — no microphone/camera or any system permission needed. Anonymous OK; signed automatically when signed in.</string>
+    <string name="cloud_fb_desc">Stored in the Supabase feedbacks table (read via Dashboard). Anonymous OK — no system permissions needed.</string>
     <string name="cloud_fb_cat_bug">Bug</string>
     <string name="cloud_fb_cat_idea">Idea</string>
     <string name="cloud_fb_cat_other">Other</string>
     <string name="cloud_fb_content">Message</string>
     <string name="cloud_fb_counter">%1$d / 4096</string>
-    <string name="cloud_fb_contact">Contact (optional)</string>
-    <string name="cloud_fb_contact_ph">Email or other contact</string>
     <string name="cloud_fb_send">Send feedback</string>
     <string name="cloud_fb_sent">Feedback delivered. Thank you!</string>
     <string name="cloud_fb_err_freq">Too many messages; wait 60 seconds</string>
     <string name="cloud_fb_err_big">Feedback exceeds the 4 KB limit</string>
 
-    <string name="cloud_tutorial_ref">First time? Follow docs/EMAS-云服务配置教程.md to set up Aliyun Serverless + DirectMail (about 30 minutes).</string>
+    <string name="cloud_tutorial_ref">First time? Follow docs/Supabase-云服务配置教程.md to create the tables and set up Auth SMTP (about 15 minutes).</string>
 
-    <!-- Error-code mapping (contract with cloudfunctions/auth; offline-friendly copy) -->
-    <string name="cloud_err_freq">Codes are rate-limited to one per minute; wait and retry</string>
-    <string name="cloud_err_expired">Code expired, request a new one</string>
-    <string name="cloud_err_code_bad">Wrong code (5 attempts max)</string>
-    <string name="cloud_err_taken">Email already registered — sign in instead</string>
-    <string name="cloud_err_unknown">Email not registered</string>
-    <string name="cloud_err_pass">Wrong password or too short</string>
-    <string name="cloud_err_session">Session expired, please sign in again</string>
+    <!-- Error-code mapping (SupabaseHttp stable codes; offline-friendly copy) -->
+    <string name="cloud_err_notready">Connection settings are empty with no built-in default — see tutorial §4</string>
+    <string name="cloud_err_keybad">Invalid anon key — check Supabase Settings → API (tutorial §4)</string>
+    <string name="cloud_err_table">Tables not created: run supabase/schema.sql in the SQL Editor (tutorial §3)</string>
+    <string name="cloud_err_url">Project URL unreachable or path missing (verify per tutorial §4)</string>
+    <string name="cloud_err_response">Supabase returned a non-JSON response (proxy/gateway issue)</string>
+    <string name="cloud_err_network">Network unreachable; core verification is unaffected</string>
+    <string name="cloud_err_session">Session expired, please sign in again via email</string>
+    <string name="cloud_err_rls">RLS denied this operation (policies changed? rebuild per tutorial §3)</string>
+    <string name="cloud_err_rate">Too many requests; try again later</string>
+    <string name="cloud_err_code_exp">Code expired, request a new one</string>
+    <string name="cloud_err_code_bad">Invalid parameter or verification code</string>
+    <string name="cloud_err_unconf">Email not confirmed (Auth configuration, tutorial §2)</string>
     <string name="cloud_err_disabled">Cloud sync switch is off</string>
     <string name="cloud_err_noremote">No cloud backup yet; upload one first</string>
-    <string name="cloud_err_keylost">On-device vault key unavailable; cannot sync</string>
-    <string name="cloud_err_toobig">Encrypted vault exceeds the 2 MB cloud limit</string>
-    <string name="cloud_err_gateway">Gateway URL invalid or not opened — check the HTTP trigger per tutorial §3.5</string>
-    <string name="cloud_err_network">Network unreachable; core verification is unaffected</string>
-    <string name="cloud_err_smtp">Cloud mail service not configured (tutorial §2 DirectMail)</string>
-    <string name="cloud_err_config">Cloud function not fully configured (tutorial §3: env vars / collections)</string>
+    <string name="cloud_err_keylost">On-device vault key unavailable (Keystore issue)</string>
+    <string name="cloud_err_foreign">Cloud ciphertext isn\'t from this device\'s key: restore via mnemonic first, then download (tutorial §6)</string>
     <string name="cloud_err_generic">Cloud service unavailable right now; offline features unaffected</string>
 </resources>

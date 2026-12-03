@@ -2,10 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 权限共 8 项、全部懒申请；**无 INTERNET**（v1 零网络，D-10/D-22） -->
-    <!-- C-07（spec §9 修订，2026-12-03）：v1「零网络」→「核心验证全离线；
-         EMAS 运维服务（热修复默认开，云同步/反馈默认关）需要网络」。
-         INTERNET 为原 D-22 八项清单中的第 8 项，此前按 O-01 口径未声明。 -->
+    <!-- C-11/C-12（spec §9，2026-12-03）：EMAS 撤除后 INTERNET 保留——
+         云同步/账号/反馈为可选 Supabase 服务（默认关，设置→云服务）；
+         核心验证完全离线。权限全部懒申请（D-22，9 项含 INTERNET）。 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
