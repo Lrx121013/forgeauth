@@ -153,6 +153,18 @@
 （单任务 ≤1/3 天）
 
 ## 9 变更记录
+- C-11（2026-12-03，用户「还是还原成 supabase 吧」+裁决「彻底去 EMAS」）：
+  **EMAS 全线撤除**（C-06~C-10 作废）：删 cloudfunctions/、EmasInit、
+  sophix/feedback 依赖与仓库行、-dontoptimize、EMAS 教程。
+  **热修复能力随之取消**（用户知情裁决）。保留仍有效的：INTERNET
+  权限（云功能需要）、设置→云服务入口形态。
+- C-12（随 C-11，用户裁决）：**云能力 = Supabase**（项目
+  qlvulemjogplsipihuxz）：① 邮箱注册/登录=Supabase Auth 邮件 OTP
+  （SMTP 接用户已有 DirectMail，控制台配置零代码）；② 账本同步=
+  PostgREST 表 vaults（RLS 绑定 auth.uid，**上传 DEK 端到端密文**，
+  服务端零明文，延续 C-03 红线）；③ 反馈=表 feedbacks（Dashboard
+  查看）。凭据：anon key 经 BuildConfig secrets 或设置页运行时填
+  写；service_role 永不进客户端/仓库。MPServerless 云函数全部移除。
 - C-10（2026-12-03，lead 裁决 C-09 待决点）：D-27 修订——反馈
   **不受云同步开关门控**，网关地址就绪即可提交（同步开关只管
   账本上/下行）；EMAS 反馈 SDK 不再列入计划。部署增量：云函数
