@@ -153,6 +153,13 @@
 （单任务 ≤1/3 天）
 
 ## 9 变更记录
+- C-13（2026-12-04，用户「就让它升级」裁决）：**工具链统一升级
+  替代降级凑配**——run4 失败（AGP 8.11.1/SDK36 无法容纳 miuix
+  0.9.4→compose 1.12.0 传递的 SDK37/AGP9.1 依赖线）后改路线：
+  AGP 9.x + compileSdk 37 + Gradle 对应线 + Kotlin 按需跟版；
+  miuix 0.9.4 / compose 1.12.0 保持。**minSdk 29（Android 10+）
+  不变**——compileSdk 只影响编译期 API 可见性，与可安装设备范围
+  无关（已向用户澄清）。执行：build-doctor，push→CI 迭代验证。
 - C-11（2026-12-03，用户「还是还原成 supabase 吧」+裁决「彻底去 EMAS」）：
   **EMAS 全线撤除**（C-06~C-10 作废）：删 cloudfunctions/、EmasInit、
   sophix/feedback 依赖与仓库行、-dontoptimize、EMAS 教程。
