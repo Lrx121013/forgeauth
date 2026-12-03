@@ -1,0 +1,12 @@
+{
+  "name": "forgeauth-auth-fn",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ForgeAuth EMAS Serverless cloud function: email code auth + E2E encrypted vault storage",
+  "main": "index.js",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "nodemailer": "^10.6.3",
+    "@alicloud/mpserverless-node-sdk": "^1.2.5"
+  }
+}

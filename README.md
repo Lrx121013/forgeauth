@@ -3,7 +3,7 @@
 > 完全自研的高功能 Android TOTP 验证器 · by **Lrxstudio · Lrx**
 
 ## English
-ForgeAuth is a fully offline, zero-network authenticator for Android 10+.
+ForgeAuth keeps OTP generation fully offline; optional EMAS ops services (hotfix default-on, cloud sync opt-in, off by default) are the only network paths (C-07).
 Code types: TOTP / HOTP / Steam Guard / custom templates (URL, text, MD5).
 Features: dual-PIN decoy vault, per-account locks, biometric unlock,
 anti-screenshot, clipboard auto-clear, home-screen widget, QS tile,
@@ -16,7 +16,8 @@ language (soft-glow tech style with animated countdowns).
   andOTP, 2FAS, FreeOTP and Google Authenticator migration codes.
 
 ## 简体中文
-ForgeAuth 是一款 v1 零网络的 Android 10+ 验证码器（TOTP/HOTP/Steam/模板码），
+ForgeAuth 是一款核心验证完全离线的 Android 10+ 验证码器（TOTP/HOTP/Steam/模板码）；
+EMAS 运维服务为可选能力（热修复默认开，云同步=设置→云服务开关，默认关）——
 带双 PIN 伪装库、逐账目加锁、防截屏、剪贴板自毁、主屏 Widget、快捷磁贴、
 回收站、分组/搜索、使用统计，以及三主题引擎：Material3 / HyperOS 风格
 （Miuix 开源库）/ 自研「流明 Lumen」柔光科技风（各含亮暗双模）。

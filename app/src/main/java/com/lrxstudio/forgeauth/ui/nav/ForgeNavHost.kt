@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.lrxstudio.forgeauth.ui.screens.add.AddScreen
+import com.lrxstudio.forgeauth.ui.screens.cloud.CloudScreen
 import com.lrxstudio.forgeauth.ui.screens.home.HomeScreen
 import com.lrxstudio.forgeauth.ui.screens.lock.LockScreen
 import com.lrxstudio.forgeauth.ui.screens.recycle.RecycleScreen
@@ -30,6 +31,7 @@ object Routes {
     const val SETTINGS = "settings?decoyMode={decoyMode}" // C-01 精简设置页开关
     const val RECYCLE = "recycle"
     const val STATS = "stats"
+    const val CLOUD = "cloud"                        // C-08 云服务设置屏（forge-cloud 追加）
 
     fun add(otpauth: String? = null, tab: String = "scan", editId: String? = null) =
         "add?otpauth=${otpauth ?: ""}&tab=$tab&editId=${editId ?: ""}"
@@ -121,5 +123,7 @@ fun ForgeNavHost(
         }
         composable(Routes.RECYCLE) { RecycleScreen(vm = vm, nav = nav) }
         composable(Routes.STATS) { StatsScreen(vm = vm, nav = nav) }
+        // C-08 云服务（forge-cloud 追加；设置页入口由 lead 接线后跳这里）
+        composable(Routes.CLOUD) { CloudScreen(vm = vm, nav = nav) }
     }
 }

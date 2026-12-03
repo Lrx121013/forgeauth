@@ -226,7 +226,7 @@
     <string name="about_version">ForgeAuth v%1$s</string>
     <string name="about_author">By Lrxstudio · Lrx</string>
     <string name="about_license">License: MIT (A-12)</string>
-    <string name="about_no_network">Zero network: INTERNET not declared</string>
+    <string name="about_no_network">Core verification is fully offline; cloud sync/feedback/hotfix are optional ops services (off by default, see Settings → Cloud)</string>
 
     <!-- recycle -->
     <string name="recycle_title">Recycle bin</string>

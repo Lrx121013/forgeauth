@@ -153,6 +153,14 @@
 （单任务 ≤1/3 天）
 
 ## 9 变更记录
+- C-09（2026-12-03，lead 落地 forge-cloud 验收）：**Sophix hotfix
+  3.4.2 启用**（仅 maven.aliyun.com 仓库有，settings 已加；proguard
+  -dontoptimize 随之启用，D-21 体积优先可接受）；**feedback SDK
+  永久缓接**——其 AAR 自动 merge RECORD_AUDIO/CAMERA 等 4 权限违背
+  D-22，反馈改走云函数 `sendFeedback`（同 DirectMail 通道，匿名可用）；
+  VaultDI 调用形态统一属性化、NoopSyncProvider 去重；关于页/README
+  零网络文案改为「核心离线+云可控」。D-22 修订：声明权限
+  =8+INTERNET=9 项，全懒申请原则不变。
 - C-06（2026-12-03，用户指示「删掉 supabase 接入 emas」）：**Supabase
   方案废弃**（O-01 作废）。云同步/邮箱认证改用 **EMAS Serverless**
   （云函数 auth + 云数据库 users/vaults 集合）+ **DirectMail** 发

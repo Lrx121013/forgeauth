@@ -31,7 +31,7 @@ class DataSettingsBridge(context: Context) : SettingsStore {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val d: DataSettingsStore
-        get() = VaultDI.settings(app) // 未 init 会抛 IllegalStateException（lead 指令：不 catch）
+        get() = VaultDI.settings // 未 init 会抛 IllegalStateException（lead 指令：不 catch）
 
     // ── appearance：themeKind × darkMode × accent × animLevel ──
     override val appearance: StateFlow<ForgeAppearance> by lazy {

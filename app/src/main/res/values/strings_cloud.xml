@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- forge-cloud（C-08 云服务）独占资源文件，不与共享 strings.xml 抢行 -->
+<resources>
+    <string name="cloud_title">云服务</string>
+    <string name="cloud_subtitle">邮箱登录 · 端到端加密备份（EMAS）</string>
+
+    <string name="cloud_section_service">云同步</string>
+    <string name="cloud_switch_label">启用云同步</string>
+    <string name="cloud_switch_desc_on">账本在手机端用本机密钥加密后才上传，云端只见密文</string>
+    <string name="cloud_switch_desc_off">默认关闭；核心验证功能完全离线，与此开关无关</string>
+    <string name="cloud_off_hint">云同步未开启。开启前请先按 docs/EMAS-云服务配置教程.md 完成云函数部署并拿到网关地址；未配置时相关功能保持置灰。</string>
+
+    <string name="cloud_section_gateway">网关地址</string>
+    <string name="cloud_gateway_label">云函数 HTTP 触发地址</string>
+    <string name="cloud_gateway_ph">https://xxx/api/auth</string>
+    <string name="cloud_gateway_check">检测连通</string>
+    <string name="cloud_toast_gateway_saved">网关地址已保存</string>
+    <string name="cloud_toast_gateway_ok">网关连通，auth 函数应答正常 ✓</string>
+
+    <string name="cloud_section_account">云账号</string>
+    <string name="cloud_logged_in">已登录</string>
+    <string name="cloud_logged_in_anon">已登录（未知邮箱）</string>
+    <string name="cloud_logout">退出登录</string>
+    <string name="cloud_toast_logged_out">已退出登录（云端备份保留）</string>
+    <string name="cloud_login_entry">登录</string>
+    <string name="cloud_login_entry_sub">验证码或密码</string>
+    <string name="cloud_register_entry">注册</string>
+    <string name="cloud_register_entry_sub">邮箱验证码 + 设置密码</string>
+
+    <string name="cloud_sheet_register">注册云账号</string>
+    <string name="cloud_sheet_login">登录云账号</string>
+    <string name="cloud_tab_register">注册</string>
+    <string name="cloud_tab_code">验证码登录</string>
+    <string name="cloud_tab_pass">密码登录</string>
+    <string name="cloud_field_email">邮箱</string>
+    <string name="cloud_field_code">验证码</string>
+    <string name="cloud_field_pass">密码（≥8 位）</string>
+    <string name="cloud_code_send">发验证码</string>
+    <string name="cloud_code_resend_in">%1$d s</string>
+    <string name="cloud_action_register">注册并登录</string>
+    <string name="cloud_action_login">登录</string>
+
+    <string name="cloud_section_sync">备份与恢复</string>
+    <string name="cloud_upload">上传</string>
+    <string name="cloud_download">下载</string>
+    <string name="cloud_last_sync">上次同步：%1$s</string>
+    <string name="cloud_never">从未</string>
+    <string name="cloud_autopull">登录/开屏自动拉取</string>
+    <string name="cloud_autopull_sub">云端数据更新时自动覆盖本地（新者胜）；不会自动上传</string>
+    <string name="cloud_toast_pushed">已上传云端 ✓</string>
+    <string name="cloud_toast_pulled">已应用云端备份 ✓</string>
+    <string name="cloud_toast_uptodate">本地与云端已一致</string>
+    <string name="cloud_toast_failed">同步失败</string>
+    <string name="cloud_conflict_title">云端备份较旧</string>
+    <string name="cloud_conflict_body">云端更新时间 %1$s，本地 %2$s 更新。继续下载将用云端旧账本覆盖本地，确定吗？</string>
+    <string name="cloud_conflict_force">仍要覆盖本地</string>
+
+    <string name="cloud_section_feedback">用户反馈</string>
+    <string name="cloud_feedback_label">EMAS 移动用户反馈</string>
+    <string name="cloud_feedback_sub">默认关闭；开启后需重启应用生效（SDK 在启动时初始化）</string>
+    <string name="cloud_toast_feedback_restart">已切换反馈开关，重启后生效</string>
+    <string name="cloud_feedback_open">打开反馈页</string>
+    <string name="cloud_feedback_unavailable">反馈未启用：需随包 EMAS 凭据并完成初始化（见教程 §1）</string>
+
+    <string name="cloud_tutorial_ref">首次使用请按工程内 docs/EMAS-云服务配置教程.md 配置阿里云侧（Serverless + DirectMail），约 30 分钟。</string>
+
+    <!-- 错误码映射（与 cloudfunctions/auth 契约一致；无云环境降级文案） -->
+    <string name="cloud_err_freq">验证码发送过于频繁，请稍后再试</string>
+    <string name="cloud_err_expired">验证码已过期，请重新获取</string>
+    <string name="cloud_err_code_bad">验证码错误（连错 5 次将作废）</string>
+    <string name="cloud_err_taken">该邮箱已注册，请直接登录</string>
+    <string name="cloud_err_unknown">该邮箱未注册</string>
+    <string name="cloud_err_pass">密码错误或不满足长度要求</string>
+    <string name="cloud_err_session">登录已失效，请重新登录</string>
+    <string name="cloud_err_disabled">云同步开关未开启</string>
+    <string name="cloud_err_noremote">云端还没有备份，可先手动上传</string>
+    <string name="cloud_err_keylost">本机保险库密钥不可用，无法与云端同步</string>
+    <string name="cloud_err_toobig">账本密文超出云端 2MB 上限</string>
+    <string name="cloud_err_gateway">网关地址无效或未开通，请按教程 §3.5 核对 HTTP 触发地址</string>
+    <string name="cloud_err_network">网络不可达，请检查连接后重试（核心验证不受影响）</string>
+    <string name="cloud_err_smtp">云端邮件服务未配置（教程 §2 DirectMail）</string>
+    <string name="cloud_err_config">云端函数未配置完成（教程 §3：环境变量/集合）</string>
+    <string name="cloud_err_generic">云服务暂不可用，稍后重试；离线功能不受影响</string>
+</resources>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- forge-cloud (C-08 cloud) — English mirror of strings_cloud.xml -->
+<resources>
+    <string name="cloud_title">Cloud services</string>
+    <string name="cloud_subtitle">Email sign-in · end-to-end encrypted backup (EMAS)</string>
+
+    <string name="cloud_section_service">Cloud sync</string>
+    <string name="cloud_switch_label">Enable cloud sync</string>
+    <string name="cloud_switch_desc_on">The vault is encrypted with your on-device key before upload; the cloud only ever sees ciphertext</string>
+    <string name="cloud_switch_desc_off">Off by default. Core verification stays fully offline regardless of this switch</string>
+    <string name="cloud_off_hint">Cloud sync is off. Before enabling, deploy the cloud function and get the gateway URL per docs/EMAS-云服务配置教程.md; unconfigured features stay disabled.</string>
+
+    <string name="cloud_section_gateway">Gateway URL</string>
+    <string name="cloud_gateway_label">Cloud function HTTP trigger URL</string>
+    <string name="cloud_gateway_ph">https://xxx/api/auth</string>
+    <string name="cloud_gateway_check">Test connection</string>
+    <string name="cloud_toast_gateway_saved">Gateway URL saved</string>
+    <string name="cloud_toast_gateway_ok">Gateway reachable, auth function responded ✓</string>
+
+    <string name="cloud_section_account">Cloud account</string>
+    <string name="cloud_logged_in">Signed in</string>
+    <string name="cloud_logged_in_anon">Signed in (unknown email)</string>
+    <string name="cloud_logout">Sign out</string>
+    <string name="cloud_toast_logged_out">Signed out (cloud backup kept)</string>
+    <string name="cloud_login_entry">Sign in</string>
+    <string name="cloud_login_entry_sub">Email code or password</string>
+    <string name="cloud_register_entry">Register</string>
+    <string name="cloud_register_entry_sub">Email code + password setup</string>
+
+    <string name="cloud_sheet_register">Create cloud account</string>
+    <string name="cloud_sheet_login">Sign in to cloud</string>
+    <string name="cloud_tab_register">Register</string>
+    <string name="cloud_tab_code">Code sign-in</string>
+    <string name="cloud_tab_pass">Password sign-in</string>
+    <string name="cloud_field_email">Email</string>
+    <string name="cloud_field_code">Verification code</string>
+    <string name="cloud_field_pass">Password (8+ chars)</string>
+    <string name="cloud_code_send">Send code</string>
+    <string name="cloud_code_resend_in">%1$d s</string>
+    <string name="cloud_action_register">Register &amp; sign in</string>
+    <string name="cloud_action_login">Sign in</string>
+
+    <string name="cloud_section_sync">Backup &amp; restore</string>
+    <string name="cloud_upload">Upload</string>
+    <string name="cloud_download">Download</string>
+    <string name="cloud_last_sync">Last sync: %1$s</string>
+    <string name="cloud_never">never</string>
+    <string name="cloud_autopull">Auto-pull on sign-in/launch</string>
+    <string name="cloud_autopull_sub">Applies the cloud vault automatically when it is newer (latest wins); never uploads on its own</string>
+    <string name="cloud_toast_pushed">Uploaded to cloud ✓</string>
+    <string name="cloud_toast_pulled">Cloud backup applied ✓</string>
+    <string name="cloud_toast_uptodate">Local and cloud are in sync</string>
+    <string name="cloud_toast_failed">Sync failed</string>
+    <string name="cloud_conflict_title">Cloud backup is older</string>
+    <string name="cloud_conflict_body">Cloud updated %1$s, local %2$s. Continuing will overwrite the local vault with the older cloud copy. Proceed?</string>
+    <string name="cloud_conflict_force">Overwrite local anyway</string>
+
+    <string name="cloud_section_feedback">User feedback</string>
+    <string name="cloud_feedback_label">EMAS mobile user feedback</string>
+    <string name="cloud_feedback_sub">Off by default; requires an app restart to take effect (SDK initializes at startup)</string>
+    <string name="cloud_toast_feedback_restart">Feedback switch changed; restart to apply</string>
+    <string name="cloud_feedback_open">Open feedback</string>
+    <string name="cloud_feedback_unavailable">Feedback unavailable: needs bundled EMAS credentials and init (see tutorial §1)</string>
+
+    <string name="cloud_tutorial_ref">First time? Follow docs/EMAS-云服务配置教程.md to set up Aliyun Serverless + DirectMail (about 30 minutes).</string>
+
+    <!-- Error-code mapping (contract with cloudfunctions/auth; offline-friendly copy) -->
+    <string name="cloud_err_freq">Codes are rate-limited to one per minute; wait and retry</string>
+    <string name="cloud_err_expired">Code expired, request a new one</string>
+    <string name="cloud_err_code_bad">Wrong code (5 attempts max)</string>
+    <string name="cloud_err_taken">Email already registered — sign in instead</string>
+    <string name="cloud_err_unknown">Email not registered</string>
+    <string name="cloud_err_pass">Wrong password or too short</string>
+    <string name="cloud_err_session">Session expired, please sign in again</string>
+    <string name="cloud_err_disabled">Cloud sync switch is off</string>
+    <string name="cloud_err_noremote">No cloud backup yet; upload one first</string>
+    <string name="cloud_err_keylost">On-device vault key unavailable; cannot sync</string>
+    <string name="cloud_err_toobig">Encrypted vault exceeds the 2 MB cloud limit</string>
+    <string name="cloud_err_gateway">Gateway URL invalid or not opened — check the HTTP trigger per tutorial §3.5</string>
+    <string name="cloud_err_network">Network unreachable; core verification is unaffected</string>
+    <string name="cloud_err_smtp">Cloud mail service not configured (tutorial §2 DirectMail)</string>
+    <string name="cloud_err_config">Cloud function not fully configured (tutorial §3: env vars / collections)</string>
+    <string name="cloud_err_generic">Cloud service unavailable right now; offline features unaffected</string>
+</resources>

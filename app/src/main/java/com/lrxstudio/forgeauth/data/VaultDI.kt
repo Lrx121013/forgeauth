@@ -3,6 +3,7 @@ package com.lrxstudio.forgeauth.data
 import android.content.Context
 import com.lrxstudio.forgeauth.core.BackupBridge
 import com.lrxstudio.forgeauth.core.KeyProvider
+import com.lrxstudio.forgeauth.core.NoopSyncProvider
 import com.lrxstudio.forgeauth.core.LockPolicy
 import com.lrxstudio.forgeauth.core.SyncProvider
 import com.lrxstudio.forgeauth.core.VaultData
@@ -71,13 +72,6 @@ object VaultDI {
     fun reset() { ref.set(null) }
 }
 
-/** O-01：v1 零网络。同步占位空实现（push no-op 成功；pull 永远失败）。 */
-object NoopSyncProvider : SyncProvider {
-    override val id: String = "noop"
-    override suspend fun push(snapshot: VaultData): Result<Unit> = Result.success(Unit)
-    override suspend fun pull(): Result<VaultData> =
-        Result.failure(UnsupportedOperationException("v1 无云端同步（O-01 → v1.1）"))
-}
 
 /**
  * 单例装配图。构造顺序即依赖方向：Keystore → Vault → Settings → Lock → Gateway。

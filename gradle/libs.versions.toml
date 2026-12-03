@@ -15,6 +15,13 @@ zxing = "4.3.0"
 datastore = "1.1.1"
 junit5 = "5.10.2"
 junit-platform = "1.10.2"
+# C-07 EMAS 运维 SDK（forge-cloud 2026-12-03 核实）：
+# 仅在 https://maven.aliyun.com/repository/public 可解析（Maven Central
+# 查询 g:"com.aliyun.ams" numFound=0，证据见 S-08 汇报）。启用依赖前
+# settings.gradle.kts 需加该仓库（lead 所有）。
+# 本期已核实未接入：httpdns → com.aliyun.ams:alicloud-android-httpdns:2.7.0
+emas-hotfix = "3.4.2"
+emas-feedback = "3.5.4"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
@@ -34,6 +41,10 @@ miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference",
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization-json" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxing" }
+# C-07：EMAS Sophix 热修复 / 移动用户反馈（坐标来源见上方注释；默认不启用，
+# 启用步骤见 app/build.gradle.kts 内注释与 integration/EmasInit.kt 文档）
+emas-hotfix = { group = "com.aliyun.ams", name = "alicloud-android-hotfix", version.ref = "emas-hotfix" }
+emas-feedback = { group = "com.aliyun.ams", name = "alicloud-android-feedback", version.ref = "emas-feedback" }
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit5" }
 junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit-platform" }
 

@@ -10,6 +10,8 @@ import com.lrxstudio.forgeauth.core.SyncProvider
 import com.lrxstudio.forgeauth.core.VaultRepository
 import com.lrxstudio.forgeauth.data.PinLock
 import com.lrxstudio.forgeauth.data.VaultDI
+import com.lrxstudio.forgeauth.data.cloud.CloudDI
+import com.lrxstudio.forgeauth.data.cloud.CloudGraph
 import com.lrxstudio.forgeauth.integration.ClipboardGuardService
 import com.lrxstudio.forgeauth.integration.Dlp
 import com.lrxstudio.forgeauth.integration.GlobalLock
@@ -39,17 +41,28 @@ object AppBridge {
 
     val attached: Boolean get() = ::appContext.isInitialized
 
-    val vault: VaultRepository get() = VaultDI.repo(appContext)
-    val lock: LockPolicy get() = VaultDI.lock(appContext)
+    val vault: VaultRepository get() = VaultDI.repo
+    val lock: LockPolicy get() = VaultDI.lock
 
     /** PIN 管理面（setRealPin/setFakePin/hasAnyPin/clearAllPins——data 具体类） */
-    val pin: PinLock get() = VaultDI.lock(appContext)
+    val pin: PinLock get() = VaultDI.lock
 
-    val backup: BackupBridge get() = VaultDI.gateway(appContext)
+    val backup: BackupBridge get() = VaultDI.gateway
     val sync: SyncProvider get() = NoopSyncProvider
 
     private val bridge: DataSettingsBridge by lazy { DataSettingsBridge(appContext) }
     val settings: SettingsStore get() = bridge
+
+    // ── C-08 云服务访问器（forge-cloud 追加；不重构既有成员）────────────────
+    /**
+     * 云服务组合根：cloud.prefs / cloud.api / cloud.sync（EmaasSyncProvider）。
+     * CloudDI.init 幂等且零 IO，可现取现 init；前提是 VaultDI 已 init
+     * （装配顺序见 ForgeApplication 接线注释 / EmasInit.kt 类头）。
+     */
+    val cloud: CloudGraph get() = CloudDI.init(appContext)
+
+    /** core.SyncProvider 视角（C-08：noop → emas；O-01 接口兑现）。 */
+    val cloudSync: SyncProvider get() = cloud.sync
 }
 
 // ════════════════════════════ integration 挂钩 ════════════════════════════

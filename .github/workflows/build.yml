@@ -43,6 +43,18 @@ jobs:
             echo "No keystore secrets; release will fall back to debug signing (A-08)"
           fi
 
+      # C-07（EMAS 凭据注入，教程 §1.3）：secret 缺省 → 跳过，现有构建行为不变；
+      # 运行期无该 json 时 EmasInit 自动跳过 SDK 初始化（离线 CI 安全）。
+      - name: Restore EMAS services json (optional)
+        run: |
+          if [ -n "${{ secrets.EMAS_SERVICES_JSON_B64 }}" ]; then
+            mkdir -p app/src/main/assets
+            echo "${{ secrets.EMAS_SERVICES_JSON_B64 }}" | base64 -d > app/src/main/assets/aliyun-emas-services.json
+            echo "EMAS services json restored into assets/"
+          else
+            echo "No EMAS_SERVICES_JSON_B64 secret; skipping (SDK init self-skips at runtime)"
+          fi
+
       - name: Assemble release
         run: gradle :app:assembleRelease --no-daemon
 

@@ -1,0 +1,2 @@
+# 云函数依赖本地安装目录：部署 zip 用，绝不入 git（README 有打包说明）
+node_modules/

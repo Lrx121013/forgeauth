@@ -3,6 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 权限共 8 项、全部懒申请；**无 INTERNET**（v1 零网络，D-10/D-22） -->
+    <!-- C-07（spec §9 修订，2026-12-03）：v1「零网络」→「核心验证全离线；
+         EMAS 运维服务（热修复默认开，云同步/反馈默认关）需要网络」。
+         INTERNET 为原 D-22 八项清单中的第 8 项，此前按 O-01 口径未声明。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
