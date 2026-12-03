@@ -423,7 +423,7 @@ class ForgeViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** 码引擎持有（TODO(S-08 对接)：core/otp 就绪后由 AppBridge 装配处替换为 core 实现） */
+/** 码引擎持有（对接完成：默认 CoreCodeEngine 分发 core.Otp；测试可注入 fake） */
 object CodeEngineHolder {
     @Volatile
     var current: CodeEngine = CoreCodeEngine // 对接 pass：core/otp 已落盘

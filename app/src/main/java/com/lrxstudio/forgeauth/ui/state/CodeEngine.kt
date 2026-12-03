@@ -5,12 +5,9 @@ import com.lrxstudio.forgeauth.core.OtpType
 import com.lrxstudio.forgeauth.core.TemplateKind
 
 /**
- * 码生成接缝。
- *
- * TODO(S-08 对接)：forge-core 的 core/otp（Totp/Hotp/Steam/Template）就绪后，
- * DemoCodeEngine 内部改调 core 算法（RFC 6238/4226 向量），UI 侧签名不变。
- * UI 不内嵌任何真实算法与业务常量（任务书约束）；本文件的哈希仅用于原型演示的
- * “伪随机码感”（prototype-v1.html codeFor/h32 同款），标注为示例数据。
+ * 码生成接缝（对接完成：生产走 CoreCodeEngine → core.Otp 纯函数）。
+ * UI 不内嵌算法与业务常量（任务书约束）。
+ * DemoCodeEngine 仅保留为原型演示同款伪随机哈希（预览/测试注入用）。
  */
 interface CodeEngine {
     /** 当前时刻的展示码（未打码原文） */

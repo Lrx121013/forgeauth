@@ -638,11 +638,13 @@ fun ForgeLinearProgress(progress: Float, modifier: Modifier = Modifier) {
                 .height(ForgeDimens.progressBar)
                 .clip(CircleShape)
                 .background(
+                    // Brush 与 Color 混型无 background 重载 → 统一 Brush（SolidColor 亦是 Brush）
                     if (forgeKind == ThemeKind.LUMEN)
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
                             listOf(cs.primary, cs.accent),
                         )
-                    else cs.primary,
+                    else
+                        androidx.compose.ui.graphics.SolidColor(cs.primary),
                 ),
         )
     }
