@@ -31,7 +31,7 @@
 | C-04 | 原型 v1 矩阵 #4（错误态） | 非法 Base32 行内红字且不提交 | | | |
 | C-05 | 原型 v1 矩阵 #5（锁定页） | 数字键盘+生物入口+冷却提示样例 | | | |
 | C-06 | 原型 v1 矩阵 #6（伪装库） | 仅 decoyVisible 账目、无露馅提示 | | | |
-| D-01 | spec §8 判据 1 | 干净仓库 push → Actions 产出可安装 APK（无 secrets 时 debug 兜底） | artifact ForgeAuth-release 2.0MB 已产出（debug 签名兜底，未配 keystore secrets） | ⚠️ | 正式签名需用户自建 keystore 并配 4 个 secrets |
+| D-01 | spec §8 判据 1 | 干净仓库 push → Actions 产出可安装 APK（无 secrets 时 debug 兜底） | artifact ForgeAuth-release 2.0MB 已产出（debug 签名兜底，未配 keystore secrets） | ⚠️ | 已发布 Release v1.0.0：app-release.apk 4.0MB（debug 签名兜底）；正式签名待 keystore secrets ||
 | D-02 | spec §8 判据 2 | core 单测全绿（RFC 向量 + 模板码用例） | | | |
 | D-03 | spec §8 判据 3 | 互操作导入导出用例通过 | | | |
 | D-04 | spec §8 判据 5 | 双轨恢复/抹除实测 | | | |
