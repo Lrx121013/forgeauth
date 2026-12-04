@@ -21,8 +21,8 @@ android {
         applicationId = "com.lrxstudio.forgeauth"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2-triage"
+        versionCode = 4
+        versionName = "1.0.3-stable"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -39,8 +39,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false  // C-15: D-21 体积无上限，关 R8 消灭 keep 规则类闪退（run11+ 闪退根因层）
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (ksProps.isNotEmpty()) signingConfigs.getByName("release")
                             else signingConfigs.getByName("debug")
