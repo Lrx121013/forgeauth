@@ -46,14 +46,25 @@ jobs:
       - name: Assemble release
         run: gradle :app:assembleRelease --no-daemon
 
+      - name: Assemble debug (triage: non-minified)
+        run: gradle :app:assembleDebug --no-daemon
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ForgeAuth-release
           path: app/build/outputs/apk/release/*.apk
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForgeAuth-debug
+          path: app/build/outputs/apk/debug/*.apk
+
       - name: Attach to release (tag builds)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
