@@ -17,6 +17,7 @@ import com.lrxstudio.forgeauth.ui.state.AppBridge
 class ForgeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.lrxstudio.forgeauth.integration.CrashReporter.install(this) // 第一行：兜住后续全部装配期异常
         VaultDI.init(this)
         AppBridge.attach(this)
         CloudDI.init(this)   // C-12 云模块（零 IO，云未就绪也安全）
